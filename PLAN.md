@@ -1,6 +1,6 @@
 # radar-cve implementation plan
 
-**Stage: M3 implementation and desktop verification · Targets: Windows and Linux · Language: Rust**
+**Stage: M3 completed for documented scope · Targets: Windows and Linux · Language: Rust**
 
 This document records the product decisions and proposes a delivery sequence. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples describe intended behavior. No command has shipped.
 
@@ -183,7 +183,7 @@ The fixture suite covers overlap, bounded scans, private sources and pinned MCP 
 
 **Exit gate:** on real Windows and Linux desktop sessions, install twice, trigger a job, confirm one notification for a new finding, rerun unchanged, simulate failure, recover and uninstall without touching unrelated tasks.
 
-Scheduler registration and removal were tested on Windows and Linux. The Windows test popup was observed in the desktop accessibility tree. The full desktop notification exit gate remains open because notification delivery did not work in the available WSLg session, even after a notification service was installed.
+Scheduler registration and removal were tested on Windows and Linux. A Windows scheduled scan displayed a popup with two findings. On a Raspberry Pi Wayland session, a notify-send test popup was visually observed through Raspberry Pi Connect and a real systemd job passed repeat suppression and incomplete-scan recovery checks with a public fixture. A process-scoped network namespace blocked network access for a scheduled-run invocation. The OSV error left delivered alerts and the last complete timestamp intact. A subsequent online systemd run succeeded without another notification. The outage test isolated the process rather than disconnecting the host, preserving remote access.
 
 ### M4 — Release readiness · proposed v1.0
 

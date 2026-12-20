@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M3 scheduled monitoring implemented, with desktop end-to-end verification still incomplete. No release has been published.
+**Current phase:** M3 monitoring completed for the documented scope. M4 release readiness is next. No release has been published.
 
 ## Resume here
 
@@ -32,11 +32,11 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Verify the full M3 exit gate in real Windows and Linux desktop sessions, including notifications, failure recovery and cleanup. WSL has no notify-send or desktop notification service, so Linux desktop delivery remains unverified.
-2. Review scheduler ownership, Windows task recovery and privacy behavior before release. Run the checks in CONTRIBUTING.md.
+1. Review scheduler ownership, Windows task recovery and privacy behavior before release. Run the checks in CONTRIBUTING.md.
+2. Complete M4 release-readiness work, including release artifacts and installation documentation.
 3. Extend ecosystem formats and platform coverage through focused fixtures. Any WinGet adapter requires reviewed mapping and a provider privacy disclosure.
 
-M3 adds interactive or flag-based install, daily/weekly/monthly scheduling, status, enable/disable, uninstall, report and test-notification commands. Windows Task Scheduler and Linux systemd registration were exercised by installing twice, checking status, disabling, enabling and purging the test schedule. A Windows test message was observed in the desktop accessibility tree. Linux WSLg did not provide a working notification service even after installing libnotify-bin and xfce4-notifyd. A 10-second timeout now reports that failure without hanging. The full Linux desktop notification exit gate remains open. An integration test uses a simulated Linux scheduler and notification service to cover repeated findings, notification failure, incomplete scans, resolution and reappearance. Configuration profiles retain separate alert fingerprints. The application has not been installed for ongoing monitoring.
+M3 adds interactive or flag-based install, daily/weekly/monthly scheduling, status, enable/disable, uninstall, report and test-notification commands. Windows Task Scheduler and Linux systemd registration were exercised by installing twice, checking status, disabling, enabling and purging the test schedule. A Windows scheduled scan displayed two findings and completed. On an ARM64 Raspberry Pi with an active Wayland desktop, a real systemd job scanned a public lodash fixture, persisted two delivered alerts and produced no notification requests on the unchanged second run. A notify-send test popup was visually observed through Raspberry Pi Connect. A second test ran the same scheduled-run entrypoint as the user in a network namespace with no network, preserving SSH and desktop access. OSV failed, the last complete timestamp and two delivered alerts were preserved, and the subsequent online systemd run completed without duplicate notifications. The scheduled tasks and temporary source were removed. Rust, libnotify-bin and xfce4-notifyd were installed on the Pi for these checks. A 10-second timeout prevents a hung Linux notification client. Simulated-service tests cover notification failure and reappearance. The application has not been installed for ongoing monitoring.
 
 ## Keeping this handoff useful
 
