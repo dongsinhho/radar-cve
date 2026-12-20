@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release candidate verification in progress. No public binary release has been published.
+**Current phase:** M4 release candidate verification in progress. `v0.1.1` is a draft, not a published release.
 
 ## Resume here
 
@@ -32,11 +32,11 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Review the M4 changes and run the release workflow against a reviewed version tag on main. Confirm runner support, attestation generation, draft assets and checksum verification on GitHub.
-2. Test actual downloaded draft assets on clean Windows, Linux x86-64 and Linux ARM64 hosts, including scheduled notification and removal. Verify provenance with GitHub CLI. Publish only after the release is reviewed.
+1. Test the downloaded `v0.1.1` draft assets on clean Windows, Linux x86-64 and Linux ARM64 hosts, including scheduled notification and removal. Publish only after the release is reviewed.
+2. Review the results against the M4 exit gate and update the release notes and plan.
 3. Review scheduler ownership, Windows task recovery, dependency licenses and privacy behavior before release. Extend formats through focused fixtures.
 
-M4 adds a manual release-candidate workflow for Linux x86-64, Linux ARM64 and Windows MSVC. It validates tag, Cargo version and main ancestry, runs tests, creates provenance attestations and prepares a draft release with checksums. Action references are pinned. The `v0.1.0` workflow succeeded and produced a draft, but its ARM64 GNU binary requires glibc 2.39 and failed on Debian 12. The draft is marked superseded and must not be published. The next candidate uses static musl builds for Linux and must be run and tested before considering M4 complete. The [release guide](docs/releases.md) and [CLI and JSON contract](docs/cli-and-json.md) describe the process and current interface. The contract is not a 1.0 compatibility promise.
+M4 adds a manual release-candidate workflow for Linux x86-64, Linux ARM64 and Windows MSVC. It validates tag, Cargo version and main ancestry, runs tests, creates provenance attestations and prepares a draft release with checksums. Action references are pinned. The `v0.1.0` draft is superseded: its ARM64 GNU binary requires glibc 2.39 and failed on Debian 12. The `v0.1.1` candidate uses musl for Linux; its [workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50600578293) succeeded for all three targets. Downloaded draft assets passed SHA-256 checks and GitHub CLI attestation verification. The Windows and Linux x86-64 binaries ran a synthetic preview; the ARM64 binary ran preview and a live OSV scan on Debian 12. These hosts were not clean installations, and schedule, popup and removal have not yet been exercised with these exact artifacts. Formatting, Linux tests, Clippy and actionlint passed. The [release guide](docs/releases.md) and [CLI and JSON contract](docs/cli-and-json.md) describe the process and current interface; the contract is not a 1.0 compatibility promise.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
