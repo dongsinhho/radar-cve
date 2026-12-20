@@ -48,3 +48,24 @@ fn incompatible_scope_arguments_are_rejected() {
     assert_eq!(output.status.code(), Some(3));
     assert!(output.stdout.is_empty());
 }
+
+#[test]
+fn incomplete_json_keeps_schema_and_exit_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = Command::new(executable())
+        .arg("scan")
+        .arg(dir.path().join("missing"))
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["status"], "incomplete");
+    assert_eq!(report["preview"], false);
+    for field in ["inventory", "findings", "skipped", "errors", "scan_roots"] {
+        assert!(report[field].is_array(), "{field} must be an array");
+    }
+    assert!(!report["errors"].as_array().unwrap().is_empty());
+    assert!(report["excluded"].is_u64());
+}

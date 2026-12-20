@@ -32,9 +32,9 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Review release notes, scheduler ownership, dependency licenses, privacy behavior and the CLI/JSON compatibility promise. The release remains a draft; publish only after maintainer review.
-2. Review the remaining M4 release and compatibility gates before marking the milestone complete.
-3. Review scheduler ownership, Windows task recovery, dependency licenses and privacy behavior before release. Extend formats through focused fixtures.
+1. Address the [release review](docs/release-review.md): prepare third-party license/source materials and strengthen Windows task ownership and failed-update recovery with focused tests.
+2. Prepare a new immutable candidate, rebuild and verify its artifacts, and review release notes and any 1.0 compatibility promise before publication. The existing release remains a draft.
+3. Extend formats through focused fixtures as requested.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
 
@@ -45,6 +45,8 @@ Further artifact testing used a freshly installed Debian 13 WSL distribution and
 On a later attempt, the user supplied a screenshot confirming the `v0.1.1` ARM64 test-notification popup. Orca computer use accessed the Raspberry Pi Connect window. An isolated public lodash fixture was scanned by a systemd job using the downloaded ARM64 artifact: the report was complete and local state recorded two high-severity findings as delivered. A second systemd run succeeded; duplicate suppression was not independently observed in that run. A subsequent fresh fixture run visibly displayed the scheduled finding popup through Raspberry Pi Connect. The schedule, saved test data and temporary files were removed.
 
 The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50611908825) downloaded the draft assets, checked SHA-256, ran synthetic previews and installed, disabled, enabled and removed schedules on new GitHub-hosted Windows x86-64 and Linux x86-64/ARM64 runners. These runners are headless; graphical notification verification used the existing Raspberry Pi desktop, and earlier Windows desktop testing used a locally built binary. The first workflow attempt lacked permission to read a draft; the successful workflow requires contents write access for draft access and should only be dispatched by trusted maintainers. Public release and the 1.0 contract review remain open.
+
+The release review adds draft notes and identifies distribution-license materials and Windows task ownership/recovery as unresolved. The CLI/JSON document now states a forward-looking 0.x compatibility policy and schema evolution rules; this policy was added after the v0.1.1 tag and is not a 1.0 promise. A contract test checks incomplete JSON and exit code 2. Linux formatting, Clippy and all offline tests passed; the live OSV test remains opt-in. M4 remains open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 

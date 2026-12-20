@@ -1,6 +1,14 @@
 # CLI and JSON contract
 
-The current development release uses report schema version 1. This document records the interface under test. A stable 1.0 promise starts only with a published 1.0 release.
+The current development release uses report schema version 1. The policy below applies to future project releases from its adoption on `main`; it does not change an existing tagged binary. A stable 1.0 promise starts only with a published 1.0 release.
+
+## Compatibility policy
+
+- During `0.x`, patch releases preserve documented command names, options, their meanings and scan exit codes. A minor release may make a breaking CLI change, documented in its release notes. Human-readable output, help wording and diagnostics are not stable interfaces.
+- JSON schema version 1 keeps the documented fields, their types and meanings. New optional fields may be added without changing `schema_version`; consumers must ignore fields they do not recognize. Removing a documented field, changing its type or meaning, or introducing incompatible values requires a new schema version, even during `0.x`.
+- Arrays may be reordered and may contain new values where new ecosystems or evidence types are supported. Consumers must tolerate unknown string values and should not infer a complete scan from an empty `findings` array. Text in `note`, `severity_evidence`, `skipped` and `errors` is descriptive and may change.
+- `scan --json` reserves stdout for the report when a scan is performed; argument or configuration errors can exit before a report exists. The saved scheduled report uses the same schema. Exact vulnerability results and supported discovery formats vary with input and the online provider.
+- Before declaring `1.0`, review this policy and publish any broader CLI compatibility promise with the release. Security and correctness fixes may change results and coverage without changing the JSON schema.
 
 ## Commands
 
