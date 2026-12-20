@@ -45,3 +45,5 @@ There is no hosted radar-cve service, local vulnerability database, account or t
 - [Report a security concern privately](SECURITY.md).
 
 Contributions are welcome under the [MIT license](LICENSE).
+
+The [CLI and JSON contract](docs/cli-and-json.md) describes the current interface. [Release preparation and verification](docs/releases.md) documents the draft release process. No binary release has been published yet.

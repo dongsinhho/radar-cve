@@ -1,6 +1,6 @@
 # radar-cve implementation plan
 
-**Stage: M3 completed for documented scope · Targets: Windows and Linux · Language: Rust**
+**Stage: M4 release preparation · Targets: Windows and Linux · Language: Rust**
 
 This document records the product decisions and proposes a delivery sequence. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples describe intended behavior. No command has shipped.
 
@@ -187,8 +187,8 @@ Scheduler registration and removal were tested on Windows and Linux. A Windows s
 
 ### M4 — Release readiness · proposed v1.0
 
-- [ ] Stabilize CLI and JSON schema. Document supported platforms, limitations, privacy, upgrade and removal.
-- [ ] Build versioned binaries in CI from reviewed tags. Publish checksums and a verification procedure. Evaluate signed artifacts before automated distribution.
+- [ ] Stabilize CLI and JSON schema. Document supported platforms, limitations, privacy, upgrade and removal. A [contract](docs/cli-and-json.md) and initial contract tests are in place, but no 1.0 compatibility promise has been made.
+- [ ] Build versioned binaries in CI from reviewed tags. Publish checksums and a verification procedure. A manual draft workflow and [verification guide](docs/releases.md) are implemented but have not been exercised on GitHub.
 - [ ] Test clean-machine installation and removal, then consider package managers. Defer self-update and remote bootstrap scripts until integrity checks and ownership are defined.
 
 **Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. No release claim precedes the actual release.

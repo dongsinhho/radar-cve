@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M3 monitoring completed for the documented scope. M4 release readiness is next. No release has been published.
+**Current phase:** M4 release preparation in progress. No tag, draft release or binary release has been published.
 
 ## Resume here
 
@@ -32,9 +32,11 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Review scheduler ownership, Windows task recovery and privacy behavior before release. Run the checks in CONTRIBUTING.md.
-2. Complete M4 release-readiness work, including release artifacts and installation documentation.
-3. Extend ecosystem formats and platform coverage through focused fixtures. Any WinGet adapter requires reviewed mapping and a provider privacy disclosure.
+1. Review the M4 changes and run the release workflow against a reviewed version tag on main. Confirm runner support, attestation generation, draft assets and checksum verification on GitHub.
+2. Test actual downloaded draft assets on clean Windows, Linux x86-64 and Linux ARM64 hosts, including scheduled notification and removal. Verify provenance with GitHub CLI. Publish only after the release is reviewed.
+3. Review scheduler ownership, Windows task recovery, dependency licenses and privacy behavior before release. Extend formats through focused fixtures.
+
+M4 adds a manual release-candidate workflow for Linux x86-64, Linux ARM64 and Windows MSVC. It validates tag, Cargo version and main ancestry, runs tests, creates provenance attestations and prepares a draft release with checksums. Action references are pinned. Local verification passed Linux tests, Clippy, formatting, actionlint and cargo package verification. Two JSON contract tests passed on both Linux and cross-compiled Windows. Local Linux and Windows GNU release binaries ran the preview fixture, and their sample SHA-256 checksums verified. Those binaries are not release artifacts. The release workflow has not been run on GitHub, and its MSVC/ARM64 assets, attestations and clean-host checks do not exist yet. The [release guide](docs/releases.md) and [CLI and JSON contract](docs/cli-and-json.md) describe the intended process and current interface. The contract is not a 1.0 compatibility promise. No tag was created.
 
 M3 adds interactive or flag-based install, daily/weekly/monthly scheduling, status, enable/disable, uninstall, report and test-notification commands. Windows Task Scheduler and Linux systemd registration were exercised by installing twice, checking status, disabling, enabling and purging the test schedule. A Windows scheduled scan displayed two findings and completed. On an ARM64 Raspberry Pi with an active Wayland desktop, a real systemd job scanned a public lodash fixture, persisted two delivered alerts and produced no notification requests on the unchanged second run. A notify-send test popup was visually observed through Raspberry Pi Connect. A second test ran the same scheduled-run entrypoint as the user in a network namespace with no network, preserving SSH and desktop access. OSV failed, the last complete timestamp and two delivered alerts were preserved, and the subsequent online systemd run completed without duplicate notifications. The scheduled tasks and temporary source were removed. Rust, libnotify-bin and xfce4-notifyd were installed on the Pi for these checks. A 10-second timeout prevents a hung Linux notification client. Simulated-service tests cover notification failure and reappearance. The application has not been installed for ongoing monitoring.
 

@@ -1,0 +1,34 @@
+# Release preparation
+
+No binary release is published yet. The following describes the candidate pipeline for maintainers and the verification procedure for users once one exists.
+
+## Prepare a draft
+
+1. Review the release commit on `main`. Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md) and review dependency licenses and changes.
+2. Set the version in `Cargo.toml`, update `Cargo.lock` and prepare release notes. The version and tag must match.
+3. Create and push a reviewed tag such as `v0.1.0`. Run the **Build release candidate** workflow from `main` and supply the existing tag. The workflow rejects tags that do not match the package version or are not ancestors of `main`.
+4. The workflow tests and builds Linux x86-64, Linux ARM64 and Windows x86-64 on native GitHub-hosted runners. It creates build provenance attestations for each binary and a draft GitHub release with SHA-256 checksums.
+5. Download the draft assets on clean test hosts, verify them, exercise preview, scheduling, notifications and removal, and inspect the generated release and provenance. Publish the draft only after review. Deleting or moving tags and publishing a release require normal maintainer judgment.
+
+Workflow dispatch has repository write access in its final job. Only trusted maintainers should run it. Review workflow changes and pin action revisions before creating a tag.
+
+## Verify a downloaded candidate
+
+Obtain the binary and `SHA256SUMS` from the same draft or release. On Linux, from the directory containing the downloaded files, verify the relevant line:
+
+```sh
+grep '  radar-cve-v0.1.0-x86_64-unknown-linux-gnu$' SHA256SUMS | sha256sum --check
+gh attestation verify radar-cve-v0.1.0-x86_64-unknown-linux-gnu -R dongsinhho/radar-cve
+```
+
+On Windows PowerShell, compare the result of `Get-FileHash -Algorithm SHA256 .\radar-cve-v0.1.0-x86_64-pc-windows-msvc.exe` against the corresponding line in `SHA256SUMS`, then run:
+
+```powershell
+gh attestation verify .\radar-cve-v0.1.0-x86_64-pc-windows-msvc.exe -R dongsinhho/radar-cve
+```
+
+Replace names with the actual version and target. Checksums detect mismatches but do not independently authenticate a release. Verify provenance using GitHub CLI and check that the repository and workflow identity match expectations. Provenance does not establish that the source or its dependencies are safe. See [GitHub's attestation guidance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+
+Linux binaries are built against the runner's glibc and are not static. Compatibility with older distributions is not yet guaranteed. ARM64 is a proposed CI target and must be verified on its clean host. Linux desktop notifications need `notify-send` and an active notification service. Windows scheduled notifications require an interactive user session.
+
+To run a downloaded Linux binary, mark it executable with `chmod +x`, then use `./radar-cve-<version>-<target> scan . --preview`. Keep the binary at a permanent path before using `install`. To remove a schedule and its saved files, run `uninstall --purge`, then remove the binary. A plain `uninstall` retains user data.

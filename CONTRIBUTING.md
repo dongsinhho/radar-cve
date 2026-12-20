@@ -16,7 +16,7 @@ Use [Discussions](https://github.com/dongsinhho/radar-cve/discussions) to compar
 1. Fork the repository, clone your fork and create a topic branch from `main`.
 2. Read the [handoff](HANDOFF.md) for the current milestone. Keep each change focused. For significant changes, open a design issue first to avoid duplicate work.
 3. Use synthetic examples. Remove real usernames, paths, credentials, private package names and MCP arguments from reports and screenshots.
-4. Preview Markdown, check links and run `git diff --check`. There is no Cargo project yet. Once the Rust crate exists, the planned checks are `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings` and `cargo test --locked`.
+4. Preview Markdown, check links and run `git diff --check`. Run `cargo fmt --all -- --check`, `cargo clippy --locked --all-targets --all-features -- -D warnings` and `cargo test --locked`.
 5. Open a pull request against `main`. Explain the user-visible outcome, verification and any limitations. Drafts are welcome.
 
 Maintainers review scope, correctness, privacy and tests. They update the plan and handoff when project decisions or milestones change. Contributors can submit a typo fix without editing the handoff. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
