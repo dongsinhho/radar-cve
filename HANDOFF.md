@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M0, public planning. **Next milestone:** M1, one-shot CLI. **Implementation status:** awaiting maintainer direction. No Cargo manifest, scanner, scheduled task, binary or release exists in this repository.
+**Current phase:** M3 scheduled monitoring implemented, with desktop end-to-end verification still incomplete. No release has been published.
 
 ## Resume here
 
@@ -18,16 +18,25 @@
 
 ## Current work and verification
 
-The foundation includes project documentation, contribution and moderation guidance, private security reporting, issue templates and a pull request template. Examples are proposals. There are no Rust tests to run yet. Keep personal inventory, local experiments and real credentials out of commits.
+The CLI queries OSV in batches with pagination, supports preview, exclusions, JSON, severity filtering and reports incomplete coverage. Unknown registry origins are omitted unless explicitly enabled. It reports advisory boundaries and queries OSV again for potential upgrade versions. Python candidates use PEP 440 and the remaining supported ecosystems use semantic version ordering. It supports CVSS v3 base vectors and provider severity labels.
+
+M1 was verified with isolated global and project fixtures on Linux and Windows, a live OSV query using public package data, unit and CLI tests, formatting and Clippy. Mocked tests cover private exclusions, pagination, interrupted pages, zero matches, unknown fixes and a verified candidate. Windows tests used a MinGW cross-build executed on Windows. Ubuntu WSL has Rust and a MinGW cross compiler installed.
+
+M2 adds bounded `scan --all` on eligible local volumes, duplicate-root handling, MCP configuration discovery, pnpm v9, Yarn v1, Bun text v0/v1, uv v1 and uv tool environment discovery. Unknown origins remain excluded by default. OSV receives no configuration contents or paths. The WinGet mapping assessment and fixture are in [docs/winget-evaluation.md](docs/winget-evaluation.md). WinGet and NVD integration are deferred.
+
+Verification used synthetic fixtures, bounded full-volume discovery and direct execution of cross-compiled Windows test binaries. Linux passed 23 offline tests and Windows passed 22, plus an opt-in public OSV test was run in M1. Unix-only tests cover symlink loops and denied permissions. Formatting and Clippy passed. No full scan of the user's machine was performed.
+
+Coverage remains limited to documented metadata formats and common global locations. Yarn Berry, binary Bun locks and unsupported versions, Python markers and editable installs, npm links, local Go replacements, custom registries and remote or unpinned MCP servers are not checked. Encountering these makes the scan incomplete. Linux selects only the documented filesystem types and can include removable media. CVSS versions other than v3 can remain unknown. Upgrade candidates do not prove release availability or compatibility. Keep real inventories and credentials out of commits.
 
 Repository settings to preserve are public visibility, default branch `main`, Issues, Discussions, forks and private vulnerability reports. Check the [repository](https://github.com/dongsinhho/radar-cve) for live settings and current work.
 
 ## Next work when implementation is requested
 
-1. Review open decisions in section 10 of the plan. Start with Rust toolchain support and privacy behavior for unknown package origins.
-2. Create a small binary crate with the proposed CLI, explicit argument conflicts and synthetic tests. Keep discovery independent from providers.
-3. Deliver the npm example end to end with fixture inputs and a mock provider. Demonstrate exclusion, deduplication, incomplete results and upgrade advice. No real personal inventory is needed.
-4. Follow the M1 exit gate before expanding discovery or scheduling.
+1. Verify the full M3 exit gate in real Windows and Linux desktop sessions, including notifications, failure recovery and cleanup. WSL has no notify-send or desktop notification service, so Linux desktop delivery remains unverified.
+2. Review scheduler ownership, Windows task recovery and privacy behavior before release. Run the checks in CONTRIBUTING.md.
+3. Extend ecosystem formats and platform coverage through focused fixtures. Any WinGet adapter requires reviewed mapping and a provider privacy disclosure.
+
+M3 adds interactive or flag-based install, daily/weekly/monthly scheduling, status, enable/disable, uninstall, report and test-notification commands. Windows Task Scheduler and Linux systemd registration were exercised by installing twice, checking status, disabling, enabling and purging the test schedule. A Windows message box returned success, but visual display was not independently observed. An integration test uses a simulated Linux scheduler and notification service to cover repeated findings, notification failure, incomplete scans, resolution and reappearance. Configuration profiles retain separate alert fingerprints. The application has not been installed for ongoing monitoring.
 
 ## Keeping this handoff useful
 

@@ -1,0 +1,64 @@
+use std::{fs, process::Command};
+
+fn executable() -> String {
+    let path = env!("CARGO_BIN_EXE_radar-cve");
+    if cfg!(windows) && path.starts_with("/mnt/") && path.as_bytes().get(6) == Some(&b'/') {
+        format!("{}:{}", &path[5..6], &path[6..])
+    } else {
+        path.to_string()
+    }
+}
+
+fn fixture() -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!(
+        "radar-cli-{}-{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    fs::create_dir_all(&path).unwrap();
+    fs::write(path.join("package-lock.json"), r#"{"lockfileVersion":3,"packages":{"":{},"node_modules/public":{"version":"1.0.0","resolved":"https://registry.npmjs.org/public/-/public-1.0.0.tgz"},"node_modules/private-alias":{"name":"public-real","version":"1.0.0","resolved":"https://registry.npmjs.org/public-real/-/public-real-1.0.0.tgz"}}}"#).unwrap();
+    path
+}
+
+#[test]
+fn preview_respects_alias_exclusions_and_does_not_contact_network() {
+    let dir = fixture();
+    let output = Command::new(executable())
+        .args([
+            "scan",
+            dir.to_str().unwrap(),
+            "--preview",
+            "--json",
+            "--exclude-package",
+            "private-*",
+        ])
+        .env("HTTPS_PROXY", "http://127.0.0.1:1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output);
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["status"], "preview");
+    assert_eq!(value["excluded"], 1);
+    assert_eq!(value["inventory"].as_array().unwrap().len(), 1);
+    assert_eq!(value["inventory"][0]["package"]["name"], "public");
+    assert!(output.stderr.is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn missing_directory_and_invalid_cli_have_distinct_exit_codes() {
+    let dir = fixture();
+    let output = Command::new(executable())
+        .args(["scan", dir.join("missing").to_str().unwrap(), "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["status"], "incomplete");
+    let output = Command::new(executable())
+        .args(["scan", "--only", "unknown"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(3));
+    fs::remove_dir_all(dir).unwrap();
+}

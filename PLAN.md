@@ -1,6 +1,6 @@
 # radar-cve implementation plan
 
-**Stage: planning · Targets: Windows and Linux · Language: Rust**
+**Stage: M3 implementation and desktop verification · Targets: Windows and Linux · Language: Rust**
 
 This document records the product decisions and proposes a delivery sequence. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples describe intended behavior. No command has shipped.
 
@@ -151,33 +151,39 @@ Each milestone is a proposed release boundary. Use small, reviewable pull reques
 
 - [x] Publish the project scope, MIT license, contribution guide, conduct expectations, issue and pull request templates, security reporting instructions and handoff.
 - [x] Record decisions, privacy boundaries, proposed CLI, verification approach and release gates.
-- [ ] Obtain the maintainer's go-ahead to start implementation.
+- [x] Obtain the maintainer's go-ahead to start implementation.
 
 ### M1 — One-shot CLI · proposed v0.1
 
-- [ ] Create the Rust binary crate, lockfile, CLI parsing, data contracts and Windows/Linux checks.
-- [ ] Build an npm vertical slice with synthetic lockfiles, filters, mock OSV, terminal output and JSON.
-- [ ] Integrate the live provider behind an explicit online test using public sample packages only.
-- [ ] Add Python, Go and Cargo support with per-ecosystem fixtures and documented limitations.
-- [ ] Implement upgrade analysis, severity filters, exclusions, preview and exit statuses.
+- [x] Create the Rust binary crate, lockfile, CLI parsing, data contracts and Windows/Linux checks.
+- [x] Build an npm vertical slice with synthetic lockfiles, filters, mock OSV, terminal output and JSON.
+- [x] Integrate the live provider behind an explicit online test using public sample packages only.
+- [x] Add Python, Go and Cargo support with per-ecosystem fixtures and documented limitations.
+- [x] Implement upgrade analysis, severity filters, exclusions, preview and exit statuses.
 
 **Exit gate:** scan a global inventory and a selected project on both platforms. Demonstrate a match, an unknown fix, zero matches and an interrupted batch. Prove excluded names never reach the mock provider.
 
+The exit gate was exercised using isolated synthetic inventories on Linux and Windows. An explicit live test queries public sample data. M1 covers the formats listed in the README, and skipped or unsupported inputs are reported as incomplete. This milestone does not imply exhaustive detection of every installation or advisory format.
+
 ### M2 — Wider discovery · proposed v0.2
 
-- [ ] Add bounded full-disk traversal, multiple roots and overlap handling.
-- [ ] Add MCP configuration discovery, then independent pnpm, Yarn, Bun and uv adapters.
-- [ ] Evaluate WinGet application coverage with fixture-backed mapping. Defer unsupported products explicitly.
+- [x] Add bounded full-disk traversal, multiple roots and overlap handling.
+- [x] Add MCP configuration discovery, then independent pnpm, Yarn, Bun and uv adapters.
+- [x] Evaluate WinGet application coverage with a fixture-backed example and defer unsupported products explicitly. See [the evaluation](docs/winget-evaluation.md).
 
 **Exit gate:** a mixed synthetic filesystem with loops, duplicate roots, denied access, private packages and pinned MCP tools terminates predictably and reports accurate coverage.
 
+The fixture suite covers overlap, bounded scans, private sources and pinned MCP configurations on Windows and Linux. The Unix suite additionally covers a symbolic-link loop and a denied directory when permissions are enforceable. Unsupported lockfile formats, local or remote MCP tools and inaccessible inputs remain explicit in the report. The implementation scopes and limits are documented in the README.
+
 ### M3 — Monitoring · proposed v0.3
 
-- [ ] Implement guided setup, configuration validation and persistent alert fingerprints.
-- [ ] Add per-user scheduling, notifications, status, pause, resume and removal.
-- [ ] Test repeat suppression, delivery failure, reopening, network loss and recovery.
+- [x] Implement guided setup, configuration validation and persistent alert fingerprints.
+- [x] Add per-user scheduling, notifications, status, pause, resume and removal.
+- [x] Test repeat suppression, delivery failure, reopening, incomplete scans and recovery using simulated services.
 
 **Exit gate:** on real Windows and Linux desktop sessions, install twice, trigger a job, confirm one notification for a new finding, rerun unchanged, simulate failure, recover and uninstall without touching unrelated tasks.
+
+Scheduler registration and removal were tested on Windows and Linux. The full desktop notification exit gate remains open because the available WSL session has no graphical notification service and Windows popup visibility was not independently observed.
 
 ### M4 — Release readiness · proposed v1.0
 
@@ -210,4 +216,4 @@ Once Rust exists, run formatting, Clippy with warnings denied and locked tests o
 | How should WinGet IDs map to vendor advisories? | WinGet release | Measured coverage and false positives for public sample apps |
 | How can a desktop user inspect a scheduled finding after the popup closes? | Scheduled release | Compare a minimal local report with an explicit rescan, including privacy and retention |
 
-Start with M1 only after the maintainer authorizes code. The first PR should establish the CLI contract and synthetic tests before scanning real machines.
+The maintainer authorized M1 implementation. Keep the milestone open until its exit gate is verified.
