@@ -2,7 +2,7 @@
 
 A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.1.3` is a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.0` is a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Requirements and build
 
@@ -21,7 +21,7 @@ cargo build --locked --release
 
 The executable is `target/release/radar-cve` on Linux and `target\release\radar-cve.exe` on Windows. Put it on your `PATH`, or use its full path in the examples below. PowerShell requires `./` or `.\` when running an executable in the current directory. For scheduled monitoring, keep the executable at a permanent path: the scheduler uses that path. You can also run commands from the checkout with `cargo run -- <command>`.
 
-No public binary is available yet. Maintainers can inspect the draft and its verification steps in the [release guide](docs/releases.md).
+No public binary is available yet. Maintainers can inspect the draft and its verification steps in the [release guide](docs/releases.md). Candidate releases include source and third-party license materials, with separate target-specific toolchain notice archives.
 
 ## Scan once
 
@@ -79,6 +79,8 @@ radar-cve uninstall --purge   # remove the schedule and saved data
 ```
 
 Windows uses an interactive per-user Task Scheduler task and a message box. Linux uses a systemd user timer and `notify-send`; a persistent timer can catch a missed run. Missed-run and daylight-saving behavior follows the platform scheduler. Alerts omit paths. Unchanged findings are suppressed; failed or incomplete scans preserve existing alert state. The local report contains package names and paths, and the per-user state retains hashed identifiers.
+
+On Windows, radar-cve records a local snapshot of the registered task and refuses to modify a task whose definition no longer matches it. This prevents accidental changes to a different task; it is not a security boundary against another process running as the same user. When upgrading a schedule installed by v0.1.3 or earlier, use the old executable to run `uninstall`, then install the new version. Saved data is retained unless `--purge` is used.
 
 ## Coverage and limitations
 

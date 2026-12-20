@@ -242,6 +242,51 @@ fn task_action_matches(xml: &str, exe: &Path) -> bool {
         })
 }
 
+// Canonicalize the whole scheduler definition, ignoring only the enabled flag,
+// which is intentionally changed by schedule enable/disable.
+#[cfg(any(windows, test))]
+fn task_definition(xml: &str, ignore_enabled: bool) -> Result<Vec<String>, String> {
+    let doc = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("Invalid task XML: {e}"))?;
+    fn visit(node: roxmltree::Node<'_, '_>, output: &mut Vec<String>, ignore_enabled: bool) {
+        if node.is_element() {
+            if ignore_enabled
+                && node.has_tag_name("Enabled")
+                && node.parent().is_some_and(|p| p.has_tag_name("Settings"))
+            {
+                return;
+            }
+            let name = node.tag_name();
+            output.push(format!("element:{:?}:{:?}", name.namespace(), name.name()));
+            let mut attrs: Vec<_> = node
+                .attributes()
+                .map(|a| {
+                    format!(
+                        "attribute:{:?}:{:?}:{:?}",
+                        a.namespace(),
+                        a.name(),
+                        a.value()
+                    )
+                })
+                .collect();
+            attrs.sort();
+            output.extend(attrs);
+            for child in node.children() {
+                visit(child, output, ignore_enabled);
+            }
+            output.push("end".into());
+        } else if node.is_text() {
+            let text = node.text().unwrap_or("").trim();
+            if !text.is_empty() {
+                output.push(format!("text:{text:?}"));
+            }
+        }
+    }
+    let mut result = Vec::new();
+    visit(doc.root_element(), &mut result, ignore_enabled);
+    Ok(result)
+}
+
 #[cfg(windows)]
 fn task_xml(name: &str) -> Result<Vec<u8>, String> {
     let output = Command::new("schtasks.exe")
@@ -272,7 +317,7 @@ fn xml_text(bytes: &[u8]) -> Result<String, String> {
     }
 }
 #[cfg(windows)]
-fn owned_task(name: &str, cfg: &Config) -> Result<Vec<u8>, String> {
+fn matching_task(name: &str, cfg: &Config) -> Result<Vec<u8>, String> {
     let xml = task_xml(name)?;
     if !task_action_matches(&xml_text(&xml)?, &cfg.executable) {
         return Err(
@@ -280,6 +325,17 @@ fn owned_task(name: &str, cfg: &Config) -> Result<Vec<u8>, String> {
         );
     }
     Ok(xml)
+}
+#[cfg(windows)]
+fn owned_task(name: &str, cfg: &Config, base: &Path) -> Result<Vec<u8>, String> {
+    let current = matching_task(name, cfg)?;
+    let saved = std::fs::read(base.join("task-owner.xml")).map_err(|_| {
+        "Task ownership snapshot is missing. Remove the old schedule using the version that installed it before upgrading."
+    })?;
+    if task_definition(&xml_text(&saved)?, true)? != task_definition(&xml_text(&current)?, true)? {
+        return Err("Refusing to modify a task whose definition changed outside radar-cve".into());
+    }
+    Ok(current)
 }
 #[cfg(windows)]
 fn stored_config(base: &Path) -> Result<Config, String> {
@@ -318,19 +374,23 @@ fn restore_task(name: &str, xml: &[u8], expected_executable: &Path) -> Result<()
             .args(["/Create", "/F", "/TN", name, "/XML"])
             .arg(&path),
     )?;
-    if !task_action_matches(&xml_text(&task_xml(name)?)?, expected_executable) {
-        return Err("Restored task action does not match the saved configuration".into());
+    let current = xml_text(&task_xml(name)?)?;
+    if !task_action_matches(&current, expected_executable)
+        || task_definition(&current, false)? != task_definition(&xml_text(xml)?, false)?
+    {
+        return Err("Restored task definition does not match its backup".into());
     }
     Ok(())
 }
 #[cfg(windows)]
-pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<(), String> {
+pub fn install(cfg: &Config, base: &Path, existing: Option<&Config>) -> Result<(), String> {
     let name = task_name();
     let backup = if task_exists(&name) {
         Some(owned_task(
             &name,
             existing
                 .ok_or("A task with this name already exists without a managed configuration")?,
+            base,
         )?)
     } else {
         None
@@ -366,7 +426,11 @@ pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<
         cmd.args(["/D", &cfg.day]);
     }
     update_or_restore(
-        || checked(&mut cmd).and_then(|_| owned_task(&name, cfg).map(|_| ())),
+        || {
+            checked(&mut cmd)?;
+            let current = matching_task(&name, cfg)?;
+            super::atomic(&base.join("task-owner.xml"), &current)
+        },
         backup.as_deref(),
         |xml| {
             restore_task(
@@ -380,7 +444,7 @@ pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<
 #[cfg(windows)]
 pub fn set_enabled(enabled: bool, base: &Path) -> Result<(), String> {
     let name = task_name();
-    owned_task(&name, &stored_config(base)?)?;
+    owned_task(&name, &stored_config(base)?, base)?;
     checked(Command::new("schtasks.exe").args([
         "/Change",
         "/TN",
@@ -401,8 +465,13 @@ pub fn status(_base: &Path) -> Result<(), String> {
 pub fn remove(base: &Path) -> Result<(), String> {
     let name = task_name();
     if task_exists(&name) {
-        owned_task(&name, &stored_config(base)?)?;
+        owned_task(&name, &stored_config(base)?, base)?;
         checked(Command::new("schtasks.exe").args(["/Delete", "/TN", &name, "/F"]))?;
+    }
+    match std::fs::remove_file(base.join("task-owner.xml")) {
+        Ok(()) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+        Err(e) => return Err(format!("Unable to remove task ownership snapshot: {e}")),
     }
     Ok(())
 }
@@ -447,6 +516,33 @@ mod tests {
             "not xml",
             Path::new(r"C:\tools\radar-cve.exe")
         ));
+    }
+
+    #[test]
+    fn task_definition_detects_metadata_changes_but_allows_enable_toggle() {
+        let xml = r#"<Task xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><CalendarTrigger><StartBoundary>2026-01-01T09:00:00</StartBoundary></CalendarTrigger></Triggers><Principals><Principal id="Author"><UserId>user-a</UserId></Principal></Principals><Settings><Enabled>true</Enabled></Settings><Actions Context="Author"><Exec><Command>C:\tools\radar-cve.exe</Command><Arguments>scheduled-run</Arguments></Exec></Actions></Task>"#;
+        let original = task_definition(xml, true).unwrap();
+        assert_eq!(
+            original,
+            task_definition(&xml.replace("<Enabled>true", "<Enabled>false"), true).unwrap()
+        );
+        assert_ne!(
+            original,
+            task_definition(&xml.replace("09:00:00", "10:00:00"), true).unwrap()
+        );
+        assert_ne!(
+            original,
+            task_definition(&xml.replace("user-a", "user-b"), true).unwrap()
+        );
+        assert_ne!(
+            original,
+            task_definition(&xml.replace("scheduled-run", "other"), true).unwrap()
+        );
+        assert_ne!(
+            task_definition(xml, false).unwrap(),
+            task_definition(&xml.replace("<Enabled>true", "<Enabled>false"), false).unwrap()
+        );
+        assert!(task_definition("not xml", true).is_err());
     }
 
     #[test]
@@ -504,10 +600,13 @@ mod tests {
         let _cleanup = Cleanup(name.clone());
         let backup = task_xml(&name).expect("export original task");
         assert!(xml_text(&backup).unwrap().contains("T22:40:00"));
+        let original = task_definition(&xml_text(&backup).unwrap(), true).unwrap();
         let result = update_or_restore(
             || {
                 create("22:41", true)?;
-                assert!(xml_text(&task_xml(&name)?).unwrap().contains("T22:41:00"));
+                let changed = xml_text(&task_xml(&name)?)?;
+                assert!(changed.contains("T22:41:00"));
+                assert_ne!(task_definition(&changed, true)?, original);
                 Err("injected post-update failure".into())
             },
             Some(&backup),
@@ -517,5 +616,6 @@ mod tests {
         let restored = xml_text(&task_xml(&name).expect("export restored task")).unwrap();
         assert!(restored.contains("T22:40:00"));
         assert!(task_action_matches(&restored, &exe));
+        assert_eq!(task_definition(&restored, true).unwrap(), original);
     }
 }

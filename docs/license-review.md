@@ -16,6 +16,6 @@ Of 213 vendored package directories in the v0.1.2 archive, a filename scan found
 
 ## Remaining before publication
 
-- Verify that every distributed binary is accompanied by all required copyright notices, applicable license texts and source access, including Rust standard library and any statically linked musl/system components. The Cargo vendor archive does not by itself document those components.
-- Resolve missing upstream license/notice files in the all-target archive and review target-specific dependencies and dual-license choices. Recheck Apache NOTICE files and any required attribution.
+- The release workflow now prepares per-target archives containing the actual build toolchain's Rust standard-library copyright document and license texts, plus the installed musl package copyright file on Linux. A source archive also includes supplemental winapi GNU license texts without modifying the vendored crates. Verify these generated artifacts for the next candidate and confirm their notices and attribution are sufficient for each distribution; the Cargo vendor archive alone does not document the Rust toolchain or system libraries.
+- Review target-specific dependencies and dual-license choices. Recheck Apache NOTICE files and any required attribution, including the supplementary texts for the two Windows GNU crates in the all-target archive.
 - Verify the next draft's release text and source archive together. Obtain appropriate legal review when needed; an automated inventory or this document is not a compliance guarantee.
