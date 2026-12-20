@@ -1,49 +1,102 @@
 # radar-cve
 
-A Rust CLI for developers who want to know **which dependencies are affected, where they appear, and which version to consider next**.
+A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
 
-**Early development.** The CLI scans supported npm, Python, Go, Cargo and MCP metadata through OSV. Scheduled monitoring is available for testing on Windows and Linux.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.1.1` is a draft release candidate; no binary release has been published. Clean-host and desktop verification remains in progress. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
-Run `radar-cve install` for interactive setup, or for example `radar-cve install --weekly --day monday --at 09:00 --path /absolute/project --ack-network`. Without a path, installation monitors global locations. Use `--all` for all eligible local disks. The executable must remain at its installed path.
+## Requirements and build
 
-Use `radar-cve status` to inspect the schedule and last attempt, `radar-cve test-notification` to test the desktop, `radar-cve report` for the last local report, `radar-cve schedule disable` and `radar-cve schedule enable` to pause and resume. `radar-cve uninstall` removes the scheduler entry and keeps saved data. Add `--purge` to delete configuration, state and report. Linux uses a systemd user timer and requires `notify-send` and an active graphical notification service. Windows uses an interactive per-user task and a message box.
+- Windows or Linux and an Internet connection for vulnerability checks.
+- A current stable [Rust toolchain](https://www.rust-lang.org/tools/install) to build from source.
+- For scheduled desktop alerts: an interactive Windows session, or a Linux desktop with a systemd user session, `notify-send`, and a running notification service.
 
-Schedules use local time. Linux uses systemd's persistent timer for a missed run. Windows uses Task Scheduler and runs only during an interactive user session. Missed-run and daylight-saving behavior follows the platform scheduler. The local report includes package names and paths. The state contains hashed identifiers and is kept in the per-user configuration directory. Notifications omit paths. A failed or incomplete scan preserves existing alert state.
+Clone the repository and build:
 
-With a current stable Rust toolchain, run `cargo build --locked --release` to build the CLI. Run `cargo run -- scan ./workspace --preview` to inspect eligible packages locally. Run `cargo run -- scan ./workspace` to query OSV, or omit the path for supported global locations. Add `--json` for structured output, `--only npm,pip,go,cargo` to select ecosystems, and repeat `--exclude-package 'pattern'` or `--exclude-dir 'pattern'` to exclude names and directories. Packages with an unknown registry source are skipped unless `--include-unknown-source` is explicitly set. Review the preview and skipped entries before sending names to OSV.
+```sh
+git clone https://github.com/dongsinhho/radar-cve.git
+cd radar-cve
+cargo build --locked --release
+```
 
-The scanner reads npm lockfile versions 2 and 3, pnpm v9, Yarn v1, Bun text lockfiles v0/v1, uv lockfiles v1, exact pins from requirements.txt, Go module requirements and crates.io Cargo.lock records. MCP discovery recognizes pinned npx and uvx packages in supported JSON and Codex TOML configurations. Local replacements, linked packages, remote MCP servers, unpinned commands, custom registries and other formats are skipped. A lockfile, MCP configuration or go.mod is evidence of a declaration or lock, not proof that the package is installed or active. Skips and errors make a scan incomplete.
+The executable is `target/release/radar-cve` on Linux and `target\release\radar-cve.exe` on Windows. Put it on your `PATH`, or use its full path in the examples below. PowerShell requires `./` or `.\` when running an executable in the current directory. For scheduled monitoring, keep the executable at a permanent path: the scheduler uses that path. You can also run commands from the checkout with `cargo run -- <command>`.
 
-Use `cargo run -- scan --all --preview` to inspect eligible local disks and global locations. Windows selects fixed drives. On Linux the supported mounted filesystem types are ext2, ext3, ext4, xfs, btrfs, zfs, f2fs, ntfs, ntfs3, vfat, exfat and overlay. Other mount types, including network filesystems, are not selected automatically. The JSON report lists the selected roots. A supported filesystem on removable media may be included on Linux. Symlinks and filesystem boundaries are not followed. Traversal is limited by default to 100,000 entries and depth 32 per root. Adjust these with `--max-entries` and `--max-depth`. Reaching a limit or encountering a permission error makes the report incomplete. The full-disk scan can take time and access many directories.
+No public binary is available yet. Maintainers can inspect the draft and its verification steps in the [release guide](docs/releases.md).
 
-Global discovery checks common npm directories, Python distribution metadata in standard user and system locations, uv's tool directory, Cargo's install metadata, and Go binaries in the configured GOBIN or first GOPATH. It also checks common MCP configuration paths. It does not search every runtime manager or virtual environment. Add project or environment paths explicitly when they are elsewhere. Go module requirements are minimum declarations and do not establish the selected dependency graph. Python markers, requirement includes and editable installs are reported as unsupported. npm links and local Go replacements require manual review.
+## Scan once
 
-OSV receives ecosystem, name and version plus the network address of the caller. Advisory fixed boundaries are displayed as context. A suggested version is an advisory boundary that produced no OSV matches at query time. It does not guarantee that the release exists, is compatible or is safe against unknown vulnerabilities. Python candidates are ordered using PEP 440 and npm, Go and Cargo candidates using semantic version ordering. Unsupported ordering produces no recommendation. CVSS v3 base vectors and provider severity labels are supported. Other severity information may remain unknown.
+Start with a local preview to inspect the inventory before sharing package names:
 
-Exit code 0 means the requested scan completed without findings above the filter. Code 1 means findings were reported. Code 2 indicates skipped inputs or an incomplete scan and takes precedence over findings. Code 3 indicates invalid arguments or configuration. A preview does not establish whether anything is vulnerable.
+```sh
+radar-cve scan --preview                 # supported global locations
+radar-cve scan ./my-project --preview    # a project or workspace
+radar-cve scan --all --preview           # eligible disks and global locations
+```
 
-| Goal | Proposed command |
-| --- | --- |
-| Check globally installed tools once | `radar-cve scan` |
-| Check a project or workspace | `radar-cve scan ./workspace` |
-| Find projects across local disks and include global packages | `radar-cve scan --all` |
-| Schedule a weekly check with desktop alerts | `radar-cve install --weekly --day monday --at 09:00` |
+A preview does not query vulnerabilities. Remove `--preview` to query OSV:
 
-The first targets are Windows and Linux. WinGet application matching has been evaluated and is not implemented. See the [evaluation](docs/winget-evaluation.md). The scanner suggests upgrades and leaves changes to the developer.
+```sh
+radar-cve scan
+radar-cve scan ./my-project
+radar-cve scan --all
+```
 
-## What leaves your machine?
+You can provide multiple project paths. Full-disk discovery is opt-in, can take time and may encounter inaccessible directories. Windows selects fixed drives; Linux selects the filesystem types listed below, which can include removable media. Symlinks and filesystem boundaries are not followed. Traversal defaults to depth 32 and 100,000 entries per root; use `--max-depth` and `--max-entries` to adjust them. Limits or access errors make the scan incomplete.
 
-Discovery and reporting run locally. **Internet access is required** for advisory lookups. The proposed OSV integration sends package names, ecosystems and exact versions, then looks up advisory IDs. Even a package name can disclose a private project. The design includes exclusions and a local preview before sharing inventory. It excludes source files, file paths, credentials and MCP configuration from requests.
+Useful options can be combined:
 
-There is no hosted radar-cve service, local vulnerability database, account or telemetry. Scheduled mode will retain a small local configuration and alert history.
+```sh
+radar-cve scan ./my-project --only npm,pip --severity high
+radar-cve scan ./my-project --exclude-package 'private-*' --exclude-dir 'vendor'
+radar-cve scan ./my-project --json
+radar-cve scan --help
+```
 
-## Join the project
+`--only` accepts `npm`, `pip`, `go`, `cargo` and `mcp`. Exclusion options can be repeated and accept glob patterns. Unknown registry origins are skipped by default; `--include-unknown-source` opts in to sending them to OSV. Unknown severity remains visible even with a severity filter. JSON goes to standard output, while progress goes to standard error.
 
-- Read the [implementation plan](PLAN.md) and [current handoff](HANDOFF.md).
-- Suggest a use case in [Discussions](https://github.com/dongsinhho/radar-cve/discussions) or [open an issue](https://github.com/dongsinhho/radar-cve/issues/new/choose).
-- See [how to contribute](CONTRIBUTING.md) for small first tasks, review expectations and the [code of conduct](CODE_OF_CONDUCT.md).
-- [Report a security concern privately](SECURITY.md).
+Exit codes: **0** means no findings above the filter, **1** means findings were reported, **2** means incomplete coverage or skipped inputs (takes precedence over findings), and **3** means invalid arguments or configuration. Preview cannot determine vulnerability status.
 
-Contributions are welcome under the [MIT license](LICENSE).
+## Schedule scans and alerts
 
-The [CLI and JSON contract](docs/cli-and-json.md) describes the current interface. [Release preparation and verification](docs/releases.md) documents the draft release process. No binary release has been published yet.
+Run `radar-cve install` for guided setup, or configure it with flags. Examples use local time:
+
+```sh
+radar-cve install --daily --at 09:00 --ack-network
+radar-cve install --weekly --day monday --at 09:00 --path ./my-project --ack-network
+radar-cve install --monthly --day 1 --at 09:00 --all --ack-network
+```
+
+Without `--path` or `--all`, monitoring scans supported global locations. Repeat `--path` for multiple roots. `--ack-network` acknowledges that package names, ecosystems and versions are sent to OSV. Scheduled notifications default to `high` severity; use `--severity` to change the threshold. Run `radar-cve install --help` for exclusions and other options.
+
+```sh
+radar-cve test-notification   # check desktop delivery
+radar-cve status              # inspect the schedule and last attempt
+radar-cve report              # show the last scheduled report
+radar-cve schedule disable    # pause
+radar-cve schedule enable     # resume
+radar-cve uninstall           # remove the schedule; retain saved data
+radar-cve uninstall --purge   # remove the schedule and saved data
+```
+
+Windows uses an interactive per-user Task Scheduler task and a message box. Linux uses a systemd user timer and `notify-send`; a persistent timer can catch a missed run. Missed-run and daylight-saving behavior follows the platform scheduler. Alerts omit paths. Unchanged findings are suppressed; failed or incomplete scans preserve existing alert state. The local report contains package names and paths, and the per-user state retains hashed identifiers.
+
+## Coverage and limitations
+
+The scanner reads npm lockfile versions 2 and 3, pnpm v9, Yarn v1, Bun text lockfiles v0/v1, uv lockfiles v1, exact pins from requirements.txt, Go module requirements and crates.io Cargo.lock records. MCP discovery recognizes pinned npx and uvx packages in supported JSON and Codex TOML configurations. These are declarations or lock records, not proof that a package is installed or active.
+
+Global discovery checks common npm directories, Python distribution metadata in standard user and system locations, uv tools, Cargo install metadata, Go binaries in GOBIN or the first GOPATH, and common MCP configuration paths. It does not find every runtime manager or virtual environment. Provide other project or environment paths explicitly.
+
+Unsupported or skipped inputs include linked npm packages, local Go replacements, Python markers, requirement includes and editable installs, custom registries, remote or unpinned MCP servers, Yarn Berry and binary Bun locks. Go module requirements do not establish the selected dependency graph. Skips and errors make the scan incomplete. WinGet matching is [evaluated but not implemented](docs/winget-evaluation.md); OS-level vulnerability scanning is deferred.
+
+Linux `--all` selects ext2, ext3, ext4, xfs, btrfs, zfs, f2fs, ntfs, ntfs3, vfat, exfat and overlay mounts. Other mount types, including network filesystems, are not selected automatically. The JSON report lists selected roots.
+
+A suggested upgrade is an advisory boundary that had no OSV matches when checked. It does not guarantee that the version exists, is compatible, or is safe from unknown issues. Python versions use PEP 440 ordering; npm, Go and Cargo use semantic version ordering. Unsupported ordering yields no recommendation. CVSS v3 base vectors and provider severity labels are supported; other severity information can remain unknown. The tool never upgrades packages.
+
+## Privacy
+
+Discovery and reporting run locally. For an online scan, OSV receives package names, ecosystems, exact versions and the caller's network address; advisory IDs may also be queried. A package name can reveal private information. Use preview and exclusions before scanning. Source files, local paths, credentials and MCP configuration contents are not sent to OSV.
+
+There is no hosted radar-cve service, vulnerability database, account or telemetry. Scheduled mode stores per-user configuration, alert state and the latest report locally.
+
+## Contributing
+
+Contributions are welcome under the [MIT license](LICENSE). Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [plan](PLAN.md), and [CLI and JSON contract](docs/cli-and-json.md). Open an [issue](https://github.com/dongsinhho/radar-cve/issues/new/choose), join [Discussions](https://github.com/dongsinhho/radar-cve/discussions), or [report a security concern privately](SECURITY.md).
