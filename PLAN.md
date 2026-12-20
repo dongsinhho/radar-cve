@@ -193,7 +193,7 @@ Scheduler registration and removal were tested on Windows and Linux. A Windows s
 
 **Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. No release claim precedes the actual release.
 
-The [v0.1.1 release review](docs/release-review.md) records candidate notes and verification evidence. The subsequent `v0.1.2` draft includes vendored source materials and Windows task action checks; third-party notice review, stronger ownership and failure-recovery verification remain open. The v0.1.1 draft predates the policy and review on `main`.
+The [v0.1.1 release review](docs/release-review.md) records candidate notes and verification evidence. The subsequent `v0.1.2` draft includes vendored source materials and Windows task action checks, but is superseded after failure injection exposed a rollback bug. A fix and real Windows task test are being prepared for `v0.1.3`. The [license review](docs/license-review.md) identifies outstanding distribution notices and source questions. Stronger task ownership and the 1.0 release promise remain open.
 
 ## 9. Verification strategy
 

@@ -53,6 +53,9 @@ jobs:
           version="$(cargo metadata --locked --no-deps --format-version 1 | python -c 'import json,sys; d=json.load(sys.stdin); print(next(p["version"] for p in d["packages"] if p["name"] == "radar-cve"))')"
           test "$RELEASE_TAG" = "v$version"
       - run: cargo test --locked --target ${{ matrix.target }}
+      - name: Exercise task rollback on Windows
+        if: runner.os == 'Windows'
+        run: cargo test --locked --target ${{ matrix.target }} --bin radar-cve windows_real_task_recovers_after_injected_update_failure -- --ignored
       - run: cargo build --locked --release --target ${{ matrix.target }}
       - name: Package binary
         shell: bash
@@ -131,4 +134,5 @@ jobs:
           test "$(find . -maxdepth 1 -type f | wc -l)" -eq 4
           sha256sum radar-cve-* > SHA256SUMS
           sha256sum --check SHA256SUMS
-          gh release create "$RELEASE_TAG" radar-cve-* SHA256SUMS --draft --verify-tag --title "$RELEASE_TAG" --notes "Draft release candidate. Verify checksums and provenance before publishing."
+          printf 'Draft release candidate. Verify checksums and provenance before publishing.\n\nSource and third-party license materials, including MPL-covered source, are in radar-cve-%s-sources.tar.gz attached to this release. See THIRD-PARTY-LICENSES.txt and vendor/ inside that archive.\n' "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.txt"
+          gh release create "$RELEASE_TAG" radar-cve-* SHA256SUMS --draft --verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.txt"

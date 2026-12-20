@@ -287,6 +287,42 @@ fn stored_config(base: &Path) -> Result<Config, String> {
         .map_err(|_| "Refusing to modify task without a readable managed configuration")?;
     toml::from_str(&text).map_err(|e| format!("Invalid managed configuration: {e}"))
 }
+#[cfg(any(windows, test))]
+fn update_or_restore(
+    update: impl FnOnce() -> Result<(), String>,
+    backup: Option<&[u8]>,
+    restore: impl FnOnce(&[u8]) -> Result<(), String>,
+) -> Result<(), String> {
+    match update() {
+        Ok(()) => Ok(()),
+        Err(update_error) => {
+            if let Some(xml) = backup
+                && let Err(restore_error) = restore(xml)
+            {
+                return Err(format!(
+                    "Task update failed: {update_error}; restoration failed: {restore_error}"
+                ));
+            }
+            Err(update_error)
+        }
+    }
+}
+#[cfg(windows)]
+fn restore_task(name: &str, xml: &[u8], expected_executable: &Path) -> Result<(), String> {
+    use std::io::Write;
+    let mut file = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
+    file.write_all(xml).map_err(|e| e.to_string())?;
+    let path = file.into_temp_path();
+    checked(
+        Command::new("schtasks.exe")
+            .args(["/Create", "/F", "/TN", name, "/XML"])
+            .arg(&path),
+    )?;
+    if !task_action_matches(&xml_text(&task_xml(name)?)?, expected_executable) {
+        return Err("Restored task action does not match the saved configuration".into());
+    }
+    Ok(())
+}
 #[cfg(windows)]
 pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<(), String> {
     let name = task_name();
@@ -329,24 +365,17 @@ pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<
     } else if cfg.frequency == "monthly" {
         cmd.args(["/D", &cfg.day]);
     }
-    let result = checked(&mut cmd).and_then(|_| owned_task(&name, cfg).map(|_| ()));
-    if result.is_err()
-        && let (Some(xml), Some(old_cfg)) = (backup, existing)
-    {
-        use std::io::Write;
-        let mut file = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
-        file.write_all(&xml).map_err(|e| e.to_string())?;
-        let restore = checked(
-            Command::new("schtasks.exe")
-                .args(["/Create", "/F", "/TN", &name, "/XML"])
-                .arg(file.path()),
-        )
-        .and_then(|_| owned_task(&name, old_cfg).map(|_| ()));
-        if let Err(e) = restore {
-            return Err(format!("Task update failed and restoration failed: {e}"));
-        }
-    }
-    result
+    update_or_restore(
+        || checked(&mut cmd).and_then(|_| owned_task(&name, cfg).map(|_| ())),
+        backup.as_deref(),
+        |xml| {
+            restore_task(
+                &name,
+                xml,
+                &existing.expect("backup requires old config").executable,
+            )
+        },
+    )
 }
 #[cfg(windows)]
 pub fn set_enabled(enabled: bool, base: &Path) -> Result<(), String> {
@@ -418,5 +447,75 @@ mod tests {
             "not xml",
             Path::new(r"C:\tools\radar-cve.exe")
         ));
+    }
+
+    #[test]
+    fn failed_update_restores_snapshot_and_reports_restore_failure() {
+        let state = std::cell::RefCell::new(b"original".to_vec());
+        let result = update_or_restore(
+            || {
+                *state.borrow_mut() = b"changed".to_vec();
+                Err("injected update failure".into())
+            },
+            Some(b"original"),
+            |backup| {
+                *state.borrow_mut() = backup.to_vec();
+                Ok(())
+            },
+        );
+        assert_eq!(result.unwrap_err(), "injected update failure");
+        assert_eq!(*state.borrow(), b"original");
+        let result = update_or_restore(
+            || Err("update failed".into()),
+            Some(b"original"),
+            |_| Err("restore failed".into()),
+        );
+        let error = result.unwrap_err();
+        assert!(error.contains("update failed") && error.contains("restore failed"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "creates a temporary Task Scheduler entry"]
+    fn windows_real_task_recovers_after_injected_update_failure() {
+        struct Cleanup(String);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = Command::new("schtasks.exe")
+                    .args(["/Delete", "/TN", &self.0, "/F"])
+                    .output();
+            }
+        }
+        let name = format!("radar-cve-rollback-test-{}", std::process::id());
+        assert!(!task_exists(&name), "temporary task name is already in use");
+        let exe = std::env::current_exe().unwrap();
+        let action = format!("\"{}\" scheduled-run", exe.display());
+        let create = |time: &str, overwrite: bool| {
+            let mut command = Command::new("schtasks.exe");
+            command.args([
+                "/Create", "/TN", &name, "/TR", &action, "/SC", "DAILY", "/ST", time, "/IT",
+            ]);
+            if overwrite {
+                command.arg("/F");
+            }
+            checked(&mut command).map(|_| ())
+        };
+        create("22:40", false).expect("create temporary task");
+        let _cleanup = Cleanup(name.clone());
+        let backup = task_xml(&name).expect("export original task");
+        assert!(xml_text(&backup).unwrap().contains("T22:40:00"));
+        let result = update_or_restore(
+            || {
+                create("22:41", true)?;
+                assert!(xml_text(&task_xml(&name)?).unwrap().contains("T22:41:00"));
+                Err("injected post-update failure".into())
+            },
+            Some(&backup),
+            |xml| restore_task(&name, xml, &exe),
+        );
+        assert_eq!(result.unwrap_err(), "injected post-update failure");
+        let restored = xml_text(&task_xml(&name).expect("export restored task")).unwrap();
+        assert!(restored.contains("T22:40:00"));
+        assert!(task_action_matches(&restored, &exe));
     }
 }

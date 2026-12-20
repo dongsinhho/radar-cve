@@ -19,3 +19,6 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
+      - name: Exercise task rollback on Windows
+        if: runner.os == 'Windows'
+        run: cargo test --locked --bin radar-cve windows_real_task_recovers_after_injected_update_failure -- --ignored

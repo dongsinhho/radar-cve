@@ -6,7 +6,8 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as source:
     packages = json.load(source)["packages"]
 print("Third-party package license inventory (all locked targets)")
-print("License texts and corresponding sources are in vendor/.")
+print("Corresponding package sources and their included license files are in vendor/.")
+print("Some upstream packages may omit license texts; review before distribution.")
 print("License expressions are upstream metadata; consult each package for notices.")
 for package in sorted(packages, key=lambda p: (p["name"], p["version"])):
     if package["source"] is None:

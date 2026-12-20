@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release candidate verification in progress. `v0.1.2` is a draft, not a published release.
+**Current phase:** M4 release candidate verification in progress. `v0.1.2` is a superseded draft, not a published release; `v0.1.3` is being prepared.
 
 ## Resume here
 
@@ -32,8 +32,8 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Review third-party notices and test Windows task restoration after an injected update failure. Compare task metadata as well as the executable action before claiming strong ownership.
-2. Review release notes and any 1.0 compatibility promise before publication. The existing v0.1.1 release remains a draft.
+1. Build and verify the `v0.1.3` draft, its release notes, sources, checksums, attestations and Windows rollback test on the actual MSVC runner.
+2. Resolve remaining [third-party license review](docs/license-review.md) items, assess Windows task metadata ownership, and review any 1.0 compatibility promise before publication.
 3. Extend formats through focused fixtures as requested.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
@@ -48,7 +48,9 @@ The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs
 
 The release review adds draft notes and identifies distribution-license materials and Windows task ownership/recovery as unresolved. The CLI/JSON document now states a forward-looking 0.x compatibility policy and schema evolution rules; this policy was added after the v0.1.1 tag and is not a 1.0 promise. A contract test checks incomplete JSON and exit code 2. Linux formatting, Clippy and all offline tests passed; the live OSV test remains opt-in. M4 remains open.
 
-The `v0.1.2` [draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613590885) succeeded and includes a source archive with the tagged project, vendored locked dependencies and license-expression inventory. All four downloaded assets passed checksum and attestation verification; the archive includes the MPL-2.0 dependency source and license, and its vendored metadata resolved offline. The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613991519) passed preview and scheduler lifecycle checks for all three binaries. Windows scheduling checks the task's sole executable action against the previous saved configuration before changing or deleting it, snapshots XML before replacement and attempts restoration on failure. Local Windows GNU checks covered install, update, disable, enable, remove, rejection of a changed action, configuration rollback and manual XML export/import. The restoration failure path itself has not been injected end to end. Action matching reduces accidental collisions but does not verify other task properties or prove ownership. The earlier `v0.1.1` draft does not contain these changes. M4 and public release remain open.
+The `v0.1.2` [draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613590885) succeeded and includes a source archive with the tagged project, vendored locked dependencies and license-expression inventory. All four downloaded assets passed checksum and attestation verification; the archive includes the MPL-2.0 dependency source and license, and its vendored metadata resolved offline. The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613991519) passed preview and scheduler lifecycle checks for all three binaries. Windows scheduling checks the task's sole executable action against the previous saved configuration before changing or deleting it, snapshots XML before replacement and attempts restoration on failure. Local Windows GNU checks covered install, update, disable, enable, remove, rejection of a changed action, configuration rollback and manual XML export/import. The restoration failure path had not been injected end to end at that stage. Action matching reduces accidental collisions but does not verify other task properties or prove ownership. The earlier `v0.1.1` draft does not contain these changes. M4 and public release remain open.
+
+An injected failure after updating an actual temporary Windows task exposed a v0.1.2 bug: the open XML backup prevented `schtasks` from reading it. The test task was removed, the draft was marked superseded, and closing the file handle before restoring made the same Windows GNU test pass. The test also checks that the original trigger and action are restored; it is opt-in locally and added to Windows CI and future release workflows. A separate simulated test covers restoration failure reporting. The [license review](docs/license-review.md) found three vendored crates without root license files and further Rust standard-library/musl notice work. Review release notes and all relevant notices before distribution; M4 remains open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
