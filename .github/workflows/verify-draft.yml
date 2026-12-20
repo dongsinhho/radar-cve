@@ -72,3 +72,25 @@ jobs:
             & $binary uninstall --purge
             if ($LASTEXITCODE -ne 0) { throw 'uninstall failed' }
           }
+      - name: Exercise Linux scheduler lifecycle
+        if: runner.os == 'Linux'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnotify-bin dbus-user-session
+          sudo loginctl enable-linger "$(id -un)"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          binary="$PWD/assets/radar-cve-${RELEASE_TAG}-${TARGET}"
+          fixture="$PWD/assets/fixture"
+          test ! -e "$HOME/.config/radar-cve/config.toml"
+          trap '"$binary" uninstall --purge' EXIT
+          "$binary" install --daily --at 23:58 --path "$fixture" --ack-network
+          "$binary" status
+          "$binary" schedule disable
+          "$binary" schedule enable
+          systemctl --user is-enabled radar-cve.timer
