@@ -187,11 +187,13 @@ Scheduler registration and removal were tested on Windows and Linux. A Windows s
 
 ### M4 — Release readiness · 0.x
 
-- [ ] Stabilize CLI and JSON schema. Document supported platforms, limitations, privacy, upgrade and removal. A forward-looking [0.x and schema contract](docs/cli-and-json.md) and contract tests are in place, but no 1.0 compatibility promise has been made.
-- [ ] Build versioned binaries in CI from reviewed tags. Publish checksums and a verification procedure. The `v0.1.1` draft workflow produced three assets with verified checksums and provenance; public release remains pending. See the [verification guide](docs/releases.md).
+- [x] Document the 0.x CLI and JSON contract, supported platforms, limitations, privacy, upgrade and removal. No 1.0 compatibility promise is made.
+- [x] Build versioned binaries in CI from reviewed tags, with checksums and verification procedure. The v0.2.3 draft artifacts passed checksums and provenance checks. See the [verification guide](docs/releases.md); public release remains a separate step.
 - [x] Test clean-machine installation and removal. Fresh hosted Windows and Linux x86-64/ARM64 runners verified the draft artifacts and scheduler lifecycle; graphical desktop testing used existing machines. Package-manager distribution, self-update and remote bootstrap scripts remain deferred.
 
 **Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. Review dependency notices before public distribution. A public release and a 1.0 compatibility promise are separate later decisions; code signing is deferred.
+
+**Status: complete for 0.x release readiness.** The v0.2.3 draft passed release and fresh-runner checks, and both one-shot scripts were exercised with a synthetic preview. Desktop testing used existing sessions. The outstanding [license review](docs/license-review.md) must be completed before public distribution; Windows signing and a 1.0 promise remain deferred.
 
 The [v0.1.1 release review](docs/release-review.md) records candidate notes and verification evidence. The `v0.1.2` draft is superseded after failure injection exposed a rollback bug. The `v0.1.3` draft contains the fix and passed the real Windows task test. The `v0.2.0` draft adds Windows task-definition snapshots and target-specific toolchain notices; fresh-runner checks, checksums and provenance passed. The [license review](docs/license-review.md) identifies remaining attribution questions. The 1.0 release promise remains open.
 

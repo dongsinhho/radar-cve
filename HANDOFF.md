@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release review in progress. `v0.2.1` is a verified draft, not a published release; `v0.1.2` is superseded.
+**Current phase:** M4 complete for 0.x release readiness. `v0.2.3` is a verified draft; public distribution remains gated on license review.
 
 ## Resume here
 
@@ -32,9 +32,9 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-The maintainer chose 0.x release readiness for M4, accepted the documented Windows task limitations, deferred code signing and made license review a prerequisite for public distribution. Public publication is a separate decision. A v0.2.2 draft is being prepared for the improved terminal and one-shot scripts.
+The maintainer chose 0.x release readiness, accepted documented Windows task limitations, deferred signing and made license review a prerequisite for public distribution. Public release and a 1.0 promise are separate decisions. The v0.2.2 draft is superseded because its Linux script mismatched checksum entries. The [v0.2.3 release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50628962203) and [fresh runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50629435206) passed. All seven downloaded assets passed checksum and provenance verification.
 
-The maintainer requested easier one-shot usage and terminal output before closing M4. README now shows direct downloaded-binary commands and optional GitHub CLI scripts for Linux and Windows, which verify checksums and attestations before running. No public release exists; authenticated maintainers can use the draft. Terminal output now groups findings and surfaces scan status and coverage counts first. These changes are on the working tree after the v0.2.1 tag and are not in its artifacts; a new candidate and artifact verification are required. The Windows script was exercised with the draft and a synthetic preview; the Linux script passed syntax checking but has not yet been exercised end to end because GitHub CLI is absent in WSL.
+The v0.2.3 candidate includes improved terminal output and Windows/Linux one-shot scripts. Both scripts were exercised end to end against the draft with a synthetic preview. The Linux test used a current official GitHub CLI; the WSL distro package was too old for attestations. No public release exists. Review outstanding third-party attributions in [docs/license-review.md](docs/license-review.md) before distribution.
 
 1. Complete the remaining third-party attribution and license review before distribution, including target-specific license choices and notices. Review the 1.0 CLI/JSON compatibility promise and release notes before considering public release.
 2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
