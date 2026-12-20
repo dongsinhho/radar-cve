@@ -1,4 +1,4 @@
-﻿name: Verify draft assets on fresh runners
+name: Verify draft assets on fresh runners
 on:
   workflow_dispatch:
     inputs:
@@ -7,7 +7,7 @@ on:
         required: true
         type: string
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     strategy:
