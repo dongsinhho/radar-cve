@@ -1,0 +1,11 @@
+/target/
+**/*.rs.bk
+.env
+.env.*
+/.radar-cve/
+/report.json
+/state.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

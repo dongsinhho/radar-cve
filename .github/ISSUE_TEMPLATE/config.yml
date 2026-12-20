@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question or compare ideas
+    url: https://github.com/dongsinhho/radar-cve/discussions
+    about: Discuss workflows and design tradeoffs.
+  - name: Report a security vulnerability privately
+    url: https://github.com/dongsinhho/radar-cve/security/advisories/new
+    about: Send a confidential report to the maintainers.
