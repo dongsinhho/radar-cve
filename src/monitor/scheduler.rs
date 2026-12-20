@@ -95,7 +95,7 @@ fn ensure_owned(path: &Path) -> Result<(), String> {
     Ok(())
 }
 #[cfg(not(windows))]
-pub fn install(cfg: &Config, _base: &Path, _existing: bool) -> Result<(), String> {
+pub fn install(cfg: &Config, _base: &Path, _existing: Option<&Config>) -> Result<(), String> {
     let dir = unit_dir()?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let service = dir.join("radar-cve.service");
@@ -202,14 +202,103 @@ fn task_exists(name: &str) -> bool {
         .output()
         .is_ok_and(|o| o.status.success())
 }
+#[cfg(any(windows, test))]
+fn task_action_matches(xml: &str, exe: &Path) -> bool {
+    let Ok(doc) = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')) else {
+        return false;
+    };
+    let actions: Vec<_> = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("Actions"))
+        .collect();
+    if actions.len() != 1 {
+        return false;
+    }
+    let entries: Vec<_> = actions[0].children().filter(|n| n.is_element()).collect();
+    if entries.len() != 1 || !entries[0].has_tag_name("Exec") {
+        return false;
+    }
+    let children: Vec<_> = entries[0].children().filter(|n| n.is_element()).collect();
+    if children.len() != 2 {
+        return false;
+    }
+    let values = |name| -> Vec<_> {
+        children
+            .iter()
+            .filter(|n| n.has_tag_name(name))
+            .map(|n| n.text().unwrap_or(""))
+            .collect()
+    };
+    let command = values("Command");
+    let arguments = values("Arguments");
+    command.len() == 1
+        && arguments == ["scheduled-run"]
+        && exe.to_str().is_some_and(|p| {
+            let value = command[0]
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .unwrap_or(command[0]);
+            value.eq_ignore_ascii_case(p)
+        })
+}
+
 #[cfg(windows)]
-pub fn install(cfg: &Config, _base: &Path, existing: bool) -> Result<(), String> {
-    let name = task_name();
-    if task_exists(&name) && !existing {
+fn task_xml(name: &str) -> Result<Vec<u8>, String> {
+    let output = Command::new("schtasks.exe")
+        .args(["/Query", "/TN", name, "/XML"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !output.status.success() {
+        return Err("Unable to read existing task".into());
+    }
+    Ok(output.stdout)
+}
+#[cfg(windows)]
+fn xml_text(bytes: &[u8]) -> Result<String, String> {
+    if bytes.starts_with(&[0xff, 0xfe]) || bytes.get(1) == Some(&0) {
+        let bytes = bytes.strip_prefix(&[0xff, 0xfe]).unwrap_or(bytes);
+        if !bytes.len().is_multiple_of(2) {
+            return Err("Invalid task XML encoding".into());
+        }
+        let words: Vec<u16> = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+            .collect();
+        String::from_utf16(&words).map_err(|e| e.to_string())
+    } else {
+        String::from_utf8(bytes.to_vec()).map_err(|e| e.to_string())
+    }
+}
+#[cfg(windows)]
+fn owned_task(name: &str, cfg: &Config) -> Result<Vec<u8>, String> {
+    let xml = task_xml(name)?;
+    if !task_action_matches(&xml_text(&xml)?, &cfg.executable) {
         return Err(
-            "A task with this name already exists and is not managed by this installation".into(),
+            "Refusing to modify a task whose action does not match the saved configuration".into(),
         );
     }
+    Ok(xml)
+}
+#[cfg(windows)]
+fn stored_config(base: &Path) -> Result<Config, String> {
+    let text = std::fs::read_to_string(base.join("config.toml"))
+        .map_err(|_| "Refusing to modify task without a readable managed configuration")?;
+    toml::from_str(&text).map_err(|e| format!("Invalid managed configuration: {e}"))
+}
+#[cfg(windows)]
+pub fn install(cfg: &Config, _base: &Path, existing: Option<&Config>) -> Result<(), String> {
+    let name = task_name();
+    let backup = if task_exists(&name) {
+        Some(owned_task(
+            &name,
+            existing
+                .ok_or("A task with this name already exists without a managed configuration")?,
+        )?)
+    } else {
+        None
+    };
     let exe = cfg
         .executable
         .to_str()
@@ -221,7 +310,6 @@ pub fn install(cfg: &Config, _base: &Path, existing: bool) -> Result<(), String>
     let mut cmd = Command::new("schtasks.exe");
     cmd.args([
         "/Create",
-        "/F",
         "/TN",
         &name,
         "/TR",
@@ -232,21 +320,38 @@ pub fn install(cfg: &Config, _base: &Path, existing: bool) -> Result<(), String>
         &cfg.time,
         "/IT",
     ]);
+    if backup.is_some() {
+        cmd.arg("/F");
+    }
     if cfg.frequency == "weekly" {
         let d = cfg.day[..3].to_uppercase();
         cmd.args(["/D", &d]);
     } else if cfg.frequency == "monthly" {
         cmd.args(["/D", &cfg.day]);
     }
-    checked(&mut cmd)?;
-    if !task_exists(&name) {
-        return Err("Task registration could not be verified".into());
+    let result = checked(&mut cmd).and_then(|_| owned_task(&name, cfg).map(|_| ()));
+    if result.is_err()
+        && let (Some(xml), Some(old_cfg)) = (backup, existing)
+    {
+        use std::io::Write;
+        let mut file = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
+        file.write_all(&xml).map_err(|e| e.to_string())?;
+        let restore = checked(
+            Command::new("schtasks.exe")
+                .args(["/Create", "/F", "/TN", &name, "/XML"])
+                .arg(file.path()),
+        )
+        .and_then(|_| owned_task(&name, old_cfg).map(|_| ()));
+        if let Err(e) = restore {
+            return Err(format!("Task update failed and restoration failed: {e}"));
+        }
     }
-    Ok(())
+    result
 }
 #[cfg(windows)]
-pub fn set_enabled(enabled: bool, _base: &Path) -> Result<(), String> {
+pub fn set_enabled(enabled: bool, base: &Path) -> Result<(), String> {
     let name = task_name();
+    owned_task(&name, &stored_config(base)?)?;
     checked(Command::new("schtasks.exe").args([
         "/Change",
         "/TN",
@@ -267,20 +372,51 @@ pub fn status(_base: &Path) -> Result<(), String> {
 pub fn remove(base: &Path) -> Result<(), String> {
     let name = task_name();
     if task_exists(&name) {
-        if !base.join("config.toml").exists() {
-            return Err("Refusing to remove task without a managed configuration".into());
-        }
+        owned_task(&name, &stored_config(base)?)?;
         checked(Command::new("schtasks.exe").args(["/Delete", "/TN", &name, "/F"]))?;
     }
     Ok(())
 }
 
-#[cfg(all(test, not(windows)))]
+#[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(windows))]
     #[test]
     fn escapes_systemd_special_characters() {
         let out = quote_systemd(Path::new("/tmp/a b%$\\\"c")).unwrap();
         assert_eq!(out, "\"/tmp/a b%%$$\\\\\\\"c\"");
+    }
+
+    #[test]
+    fn task_action_validation_rejects_foreign_and_multiple_actions() {
+        let xml = r#"<Task xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Actions Context="Author"><Exec><Command>C:\tools\radar-cve.exe</Command><Arguments>scheduled-run</Arguments></Exec></Actions></Task>"#;
+        assert!(task_action_matches(
+            xml,
+            Path::new(r"c:\tools\radar-cve.exe")
+        ));
+        assert!(task_action_matches(
+            &xml.replace(
+                r"C:\tools\radar-cve.exe",
+                r#"&quot;C:\tools\radar-cve.exe&quot;"#
+            ),
+            Path::new(r"C:\tools\radar-cve.exe")
+        ));
+        assert!(!task_action_matches(xml, Path::new(r"C:\other.exe")));
+        assert!(!task_action_matches(
+            &xml.replace("scheduled-run", "other"),
+            Path::new(r"C:\tools\radar-cve.exe")
+        ));
+        assert!(!task_action_matches(
+            &xml.replace(
+                "</Actions>",
+                "<Exec><Command>other</Command></Exec></Actions>"
+            ),
+            Path::new(r"C:\tools\radar-cve.exe")
+        ));
+        assert!(!task_action_matches(
+            "not xml",
+            Path::new(r"C:\tools\radar-cve.exe")
+        ));
     }
 }

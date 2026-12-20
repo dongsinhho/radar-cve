@@ -305,9 +305,17 @@ pub fn install(mut args: InstallArgs) -> Result<(), String> {
     prepare(&base)?;
     let _lock = lock(&base)?;
     let previous = fs::read(base.join("config.toml")).ok();
+    let previous_cfg = previous
+        .as_ref()
+        .map(|bytes| {
+            let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+            let previous: Config = toml::from_str(text).map_err(|e| e.to_string())?;
+            Ok::<_, String>(previous)
+        })
+        .transpose()?;
     let data = toml::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
     atomic(&base.join("config.toml"), data.as_bytes())?;
-    if let Err(e) = scheduler::install(&cfg, &base, previous.is_some()) {
+    if let Err(e) = scheduler::install(&cfg, &base, previous_cfg.as_ref()) {
         if let Some(bytes) = previous {
             let _ = atomic(&base.join("config.toml"), &bytes);
         } else {

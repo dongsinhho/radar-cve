@@ -1,6 +1,6 @@
 [package]
 name = "radar-cve"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT"
 description = "Dependency vulnerability scanner for developer machines"
@@ -30,4 +30,8 @@ sha2 = "0.10"
 tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
+roxmltree = "0.20"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+roxmltree = "0.20"

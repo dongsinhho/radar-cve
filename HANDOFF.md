@@ -32,8 +32,8 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Address the [release review](docs/release-review.md): prepare third-party license/source materials and strengthen Windows task ownership and failed-update recovery with focused tests.
-2. Prepare a new immutable candidate, rebuild and verify its artifacts, and review release notes and any 1.0 compatibility promise before publication. The existing release remains a draft.
+1. Verify the new `v0.1.2` candidate workflow and source archive, check third-party notices and test Windows task restoration after an injected update failure. Compare task metadata as well as the executable action before claiming strong ownership.
+2. Review release notes and any 1.0 compatibility promise before publication. The existing v0.1.1 release remains a draft.
 3. Extend formats through focused fixtures as requested.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
@@ -47,6 +47,8 @@ On a later attempt, the user supplied a screenshot confirming the `v0.1.1` ARM64
 The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50611908825) downloaded the draft assets, checked SHA-256, ran synthetic previews and installed, disabled, enabled and removed schedules on new GitHub-hosted Windows x86-64 and Linux x86-64/ARM64 runners. These runners are headless; graphical notification verification used the existing Raspberry Pi desktop, and earlier Windows desktop testing used a locally built binary. The first workflow attempt lacked permission to read a draft; the successful workflow requires contents write access for draft access and should only be dispatched by trusted maintainers. Public release and the 1.0 contract review remain open.
 
 The release review adds draft notes and identifies distribution-license materials and Windows task ownership/recovery as unresolved. The CLI/JSON document now states a forward-looking 0.x compatibility policy and schema evolution rules; this policy was added after the v0.1.1 tag and is not a 1.0 promise. A contract test checks incomplete JSON and exit code 2. Linux formatting, Clippy and all offline tests passed; the live OSV test remains opt-in. M4 remains open.
+
+Work for `v0.1.2` adds a source-materials release job with the tagged project, vendored locked dependencies and license-expression inventory. A local vendored metadata check succeeded offline; the GitHub packaging job has not yet been verified. Windows scheduling now checks the task's sole executable action against the previous saved configuration before changing or deleting it, snapshots XML before replacement and attempts restoration on failure. Local Windows GNU checks covered install, update, disable, enable, remove, rejection of a changed action, configuration rollback and manual XML export/import. The restoration failure path itself has not been injected end to end. Action matching reduces accidental collisions but does not verify other task properties or prove ownership. The earlier `v0.1.1` draft does not contain these changes.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 

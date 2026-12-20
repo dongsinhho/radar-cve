@@ -72,8 +72,44 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
-  draft:
+  source-materials:
     needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Package project and dependency sources
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          mkdir -p bundle/project dist
+          git archive HEAD | tar -x -C bundle/project
+          mkdir -p bundle/project/.cargo
+          cargo vendor --locked bundle/vendor > bundle/project/.cargo/config.toml
+          sed -i 's|directory = "bundle/vendor"|directory = "../vendor"|' bundle/project/.cargo/config.toml
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/metadata.json"
+          python3 scripts/license_inventory.py "$RUNNER_TEMP/metadata.json" > bundle/THIRD-PARTY-LICENSES.txt
+          tar -czf "dist/radar-cve-${RELEASE_TAG}-sources.tar.gz" -C bundle .
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/*
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: source-materials
+          path: dist/*
+          if-no-files-found: error
+  draft:
+    needs: [build, source-materials]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -92,7 +128,7 @@ jobs:
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           cd dist
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 4
           sha256sum radar-cve-* > SHA256SUMS
           sha256sum --check SHA256SUMS
           gh release create "$RELEASE_TAG" radar-cve-* SHA256SUMS --draft --verify-tag --title "$RELEASE_TAG" --notes "Draft release candidate. Verify checksums and provenance before publishing."
