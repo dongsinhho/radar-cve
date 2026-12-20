@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release review in progress. `v0.2.0` is a verified draft, not a published release; `v0.2.1` is being prepared and `v0.1.2` is superseded.
+**Current phase:** M4 release review in progress. `v0.2.1` is a verified draft, not a published release; `v0.1.2` is superseded.
 
 ## Resume here
 
@@ -32,7 +32,7 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Run the v0.2.1 release workflow and verify both Linux linker-map checks, generated notices, source materials, provenance and fresh-runner checks. Review remaining attributions before distribution.
+1. Complete the remaining third-party attribution and license review before distribution, including target-specific license choices and notices. Review the 1.0 CLI/JSON compatibility promise and release notes before considering public release.
 2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
 3. Extend formats through focused fixtures as requested.
 
@@ -58,7 +58,9 @@ Work for v0.2.0 stores a local Windows task-definition snapshot and compares all
 
 The [v0.2.0 draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50616211833) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50616751107) passed for all three targets. The seven downloaded binaries, source and target-specific notice archives passed checksums and provenance verification. The archives include Rust standard-library notices, the installed musl package notice on each Linux runner, MPL source/license, and supplemental winapi GNU texts; vendored metadata resolved offline. A local linker map used Rust's self-contained musl rather than proving use of the runner package. Rust's source scripts at the recorded toolchain commit reference musl 1.2.5 while runner package metadata says 1.2.4; the actual build linkage and corresponding notice still need review. M4 remains open; no release has been published.
 
-The pending v0.2.1 workflow pins Rust 1.100.1, uses `musl-gcc` and disables self-contained linking so Linux builds use the runner's `musl-dev` libc. It supplies the pinned Rust toolchain's `libunwind.a` separately, checks the final linker map for both expected archives and includes the matching package copyright and LLVM libunwind license. Local x86-64 musl tests and a release build passed with these flags; the actual application linker map passed the notice check and a self-contained linker map was rejected. ARM64 and the final GitHub artifacts still need verification. M4 and public release remain open.
+The v0.2.1 workflow pins Rust 1.100.1, uses `musl-gcc` and disables self-contained linking so Linux builds use the runner's `musl-dev` libc. It supplies the pinned Rust toolchain's `libunwind.a` separately, checks the final linker map for both expected archives and includes the matching package copyright and LLVM libunwind license. Local x86-64 musl tests and a release build passed with these flags; the actual application linker map passed the notice check and a self-contained linker map was rejected. ARM64 and final GitHub artifact results are recorded below. M4 and public release remain open.
+
+The [v0.2.1 release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50621670477) passed for both Linux targets and Windows, including linker-map enforcement and Windows rollback tests. The [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/50622118046) passed on all targets. All seven downloaded assets passed checksums and provenance verification; both Linux notice archives report musl and musl-dev 1.2.4-2 and the verified system libc/linker mapping. The vendored source archive resolved metadata offline. The draft has not been published, and full license attribution and 1.0 compatibility review remain open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
