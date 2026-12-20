@@ -1,0 +1,74 @@
+﻿name: Verify draft assets on fresh runners
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Download candidate assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          mkdir assets
+          gh release download "$RELEASE_TAG" --dir assets
+      - name: Check checksum and preview fixture
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          file="radar-cve-${RELEASE_TAG}-${TARGET}"
+          grep -F "  ${file}" SHA256SUMS | sha256sum --check
+          chmod +x "$file"
+          mkdir fixture
+          printf '%s' '{"lockfileVersion":3,"packages":{"":{},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}' > fixture/package-lock.json
+          "./$file" --version
+          "./$file" scan fixture --preview --json > preview.json
+          python -c 'import json; d=json.load(open("preview.json")); assert d["preview"] and len(d["inventory"]) == 1; assert d["inventory"][0]["package"]["name"] == "lodash"'
+      - name: Exercise Windows scheduler lifecycle
+        if: runner.os == 'Windows'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $binary = Join-Path $PWD "assets/radar-cve-$env:RELEASE_TAG-$env:TARGET"
+          $fixture = Join-Path $PWD 'assets/fixture'
+          try {
+            & $binary install --daily --at 23:58 --path $fixture --ack-network
+            if ($LASTEXITCODE -ne 0) { throw 'install failed' }
+            & $binary status
+            if ($LASTEXITCODE -ne 0) { throw 'status failed' }
+            & $binary schedule disable
+            if ($LASTEXITCODE -ne 0) { throw 'disable failed' }
+            & $binary schedule enable
+            if ($LASTEXITCODE -ne 0) { throw 'enable failed' }
+          } finally {
+            & $binary uninstall --purge
+            if ($LASTEXITCODE -ne 0) { throw 'uninstall failed' }
+          }
