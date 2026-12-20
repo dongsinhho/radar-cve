@@ -6,8 +6,8 @@ case "$version" in *[!a-zA-Z0-9.-]*|'') echo 'Invalid version' >&2; exit 3;; esa
 case "$(uname -m)" in x86_64) arch=x86_64;; aarch64|arm64) arch=aarch64;; *) echo 'Unsupported Linux architecture' >&2; exit 3;; esac
 command -v gh >/dev/null || { echo 'Install and authenticate GitHub CLI first.' >&2; exit 3; }
 if ! gh auth status >/dev/null 2>&1; then
-    echo "Release $version is currently a private draft: GitHub CLI authentication with repository access is required." >&2
-    echo "Run gh auth login, or set GH_TOKEN. No public radar-cve binary has been released yet." >&2
+    echo "This helper requires an authenticated GitHub CLI to download and verify release $version." >&2
+    echo "Run gh auth login or set GH_TOKEN. Public release assets can also be downloaded directly from GitHub Releases." >&2
     exit 3
 fi
 tmp=$(mktemp -d)

@@ -1,6 +1,6 @@
 # Release preparation
 
-No binary release is published yet. The following describes the candidate pipeline for maintainers and the verification procedure for users once one exists.
+The following describes the candidate pipeline for maintainers and the verification procedure for downloaded releases.
 
 ## Prepare a draft
 

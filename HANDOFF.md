@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 complete for 0.x release readiness. `v0.2.4` is a verified draft; public distribution remains gated on license review.
+**Current phase:** M4 complete for 0.x release readiness. `v0.2.4` is the first public release. The maintainer requested publication despite remaining attribution review items; continue that review.
 
 ## Resume here
 
@@ -32,11 +32,11 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-The maintainer reported excessive skipped output, a traversal limit when scanning a home directory, and an authentication prompt from the Linux one-shot script. The v0.2.4 draft adds grouped skipped reasons with `--show-skipped`, retains details in JSON, and adds actionable advice for traversal limits. Scripts explain that the current draft requires GitHub authentication. The [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50631587678) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50632023538) passed; all seven downloaded assets passed checksum and provenance verification. The raw GitHub one-line Linux command and the Windows script ran authenticated synthetic previews, and Linux summary and detail output were checked. A downloaded Linux binary reported the traversal limit and remedy with a deliberately small entry budget. Public unauthenticated downloads remain impossible until an authorized public release is published.
+The maintainer reported excessive skipped output, a traversal limit when scanning a home directory, and an authentication prompt from the Linux one-shot script. The v0.2.4 draft adds grouped skipped reasons with `--show-skipped`, retains details in JSON, and adds actionable advice for traversal limits. Scripts explain that the current draft requires GitHub authentication. The [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50631587678) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50632023538) passed; all seven downloaded assets passed checksum and provenance verification. The raw GitHub one-line Linux command and the Windows script ran authenticated synthetic previews, and Linux summary and detail output were checked. A downloaded Linux binary reported the traversal limit and remedy with a deliberately small entry budget. The release is now public; direct downloads do not require login. The helper scripts still require GitHub CLI authentication.
 
 The maintainer chose 0.x release readiness, accepted documented Windows task limitations, deferred signing and made license review a prerequisite for public distribution. Public release and a 1.0 promise are separate decisions. The v0.2.2 draft is superseded because its Linux script mismatched checksum entries. The [v0.2.3 release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50628962203) and [fresh runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50629435206) passed. All seven downloaded assets passed checksum and provenance verification.
 
-The v0.2.3 candidate includes improved terminal output and Windows/Linux one-shot scripts. Both scripts were exercised end to end against the draft with a synthetic preview. The Linux test used a current official GitHub CLI; the WSL distro package was too old for attestations. No public release exists. Review outstanding third-party attributions in [docs/license-review.md](docs/license-review.md) before distribution.
+The v0.2.3 candidate includes improved terminal output and Windows/Linux one-shot scripts. Both scripts were exercised end to end against the draft with a synthetic preview. The Linux test used a current official GitHub CLI; the WSL distro package was too old for attestations. The release is now public. Review outstanding third-party attributions in [docs/license-review.md](docs/license-review.md) before distribution.
 
 1. Complete the remaining third-party attribution and license review before distribution, including target-specific license choices and notices. Review the 1.0 CLI/JSON compatibility promise and release notes before considering public release.
 2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.

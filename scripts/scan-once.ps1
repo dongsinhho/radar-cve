@@ -4,7 +4,7 @@ $version = if ($env:RADAR_CVE_VERSION) { $env:RADAR_CVE_VERSION } else { 'v0.2.4
 if ($version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { throw 'Invalid release version' }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'Install GitHub CLI first.' }
 gh auth status 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Release $version is currently a draft. Run gh auth login with an authorized account or set GH_TOKEN; no public binary is available yet." }
+if ($LASTEXITCODE -ne 0) { throw "This helper requires GitHub CLI authentication. Run gh auth login or set GH_TOKEN. Public assets can also be downloaded directly from GitHub Releases." }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('radar-cve-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
