@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release review in progress. `v0.1.3` is a verified draft, not a published release; `v0.2.0` is being prepared and `v0.1.2` is superseded.
+**Current phase:** M4 release review in progress. `v0.2.0` is a verified draft, not a published release; `v0.1.2` is superseded.
 
 ## Resume here
 
@@ -32,8 +32,8 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Run and verify the `v0.2.0` draft workflow, generated source and per-target notice archives, checksums, provenance and fresh-runner checks.
-2. Review [third-party license materials](docs/license-review.md), Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
+1. Resolve the actual self-contained musl provenance and matching copyright notice for each release target as documented in the [license review](docs/license-review.md); review the remaining third-party attributions before distribution.
+2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
 3. Extend formats through focused fixtures as requested.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
@@ -54,7 +54,9 @@ An injected failure after updating an actual temporary Windows task exposed a v0
 
 The `v0.1.3` [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50614954013) passed, including the injected real-task rollback test on a Windows MSVC runner. A [fresh-runner check](https://github.com/dongsinhho/radar-cve/actions/runs/50615327360) passed all three targets. Four downloaded assets passed SHA-256 and provenance verification; the source archive contains the MPL license and source and resolves Cargo metadata offline. Draft release notes point recipients to the archive and state the Windows Visual C++ runtime prerequisite. The license review found `r-efi` license terms in `AUTHORS` and winapi GNU source copyright headers; these packages were absent from the three release target graphs. The MSVC binary imports `VCRUNTIME140.dll`; the hosted runner is not proof that every clean Windows machine has the required runtime. Public release and full distribution-notice review remain open.
 
-Work for v0.2.0 stores a local Windows task-definition snapshot and compares all task XML metadata except the enabled state before changing or deleting a task. Local Windows GNU tests covered install, update, enable/disable, refusal after external trigger changes, legacy task refusal/removal with the old binary, and restoration after an injected failure. A local notice archive included Rust standard-library attribution and musl package copyright; the modified workflow must still be verified on GitHub. A same-user process can modify both task and snapshot, so this is not a security boundary. Older Windows schedules lack a snapshot and must be removed using the old executable before installing the new one. M4 remains open pending candidate and notice verification.
+Work for v0.2.0 stores a local Windows task-definition snapshot and compares all task XML metadata except the enabled state before changing or deleting a task. Local Windows GNU tests covered install, update, enable/disable, refusal after external trigger changes, legacy task refusal/removal with the old binary, and restoration after an injected failure. A local notice archive included Rust standard-library attribution and musl package copyright. A same-user process can modify both task and snapshot, so this is not a security boundary. Older Windows schedules lack a snapshot and must be removed using the old executable before installing the new one. M4 remains open pending full distribution-notice review.
+
+The [v0.2.0 draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50616211833) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50616751107) passed for all three targets. The seven downloaded binaries, source and target-specific notice archives passed checksums and provenance verification. The archives include Rust standard-library notices, the installed musl package notice on each Linux runner, MPL source/license, and supplemental winapi GNU texts; vendored metadata resolved offline. A local linker map used Rust's self-contained musl rather than proving use of the runner package. Rust's source scripts at the recorded toolchain commit reference musl 1.2.5 while runner package metadata says 1.2.4; the actual build linkage and corresponding notice still need review. M4 remains open; no release has been published.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
