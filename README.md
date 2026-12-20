@@ -25,7 +25,19 @@ chmod +x ./radar-cve-v0.2.4-x86_64-unknown-linux-musl
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. The scripts require [GitHub CLI](https://cli.github.com/); they download the selected release, verify checksum and provenance, run the scan, and remove temporary files. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another version. The helper scripts currently require GitHub authentication even for public releases. Review scripts before running downloaded code.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. The scripts require a current [GitHub CLI](https://cli.github.com/) with attestation support; Linux also needs `curl`, Python 3 and `sha256sum`. They download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code.
+
+For example, after installing the prerequisites, run one command on Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- .
+```
+
+Or in Windows PowerShell:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.ps1))) .
+```
 
 ## Build from source
 
