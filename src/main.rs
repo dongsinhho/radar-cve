@@ -591,6 +591,23 @@ fn run(
             serde_json::to_string_pretty(&report).expect("serializable report")
         );
     } else {
+        println!(
+            "radar-cve | {}",
+            if preview {
+                "Inventory preview"
+            } else {
+                "Vulnerability scan"
+            }
+        );
+        println!(
+            "Status: {} | Packages: {} | Findings: {} | Excluded: {} | Skipped: {} | Errors: {}\n",
+            report.status,
+            report.inventory.len(),
+            report.findings.len(),
+            report.excluded,
+            report.skipped.len(),
+            report.errors.len()
+        );
         if report.scope == "all" {
             for root in &report.scan_roots {
                 println!("Scan root: {}", root.escape_default());
@@ -607,15 +624,22 @@ fn run(
                 );
             }
         }
-        for f in &report.findings {
+        for (index, f) in report.findings.iter().enumerate() {
             println!(
-                "{} {} {} {} {}",
+                "{}. [{}] {} {} ({})",
+                index + 1,
                 f.severity.escape_default(),
                 f.package.name.escape_default(),
                 f.package.version.escape_default(),
-                f.advisory.escape_default(),
-                f.fix_boundaries.join(", ").escape_default()
+                f.package.ecosystem.escape_default()
             );
+            println!("  Advisory: {}", f.advisory.escape_default());
+            if !f.fix_boundaries.is_empty() {
+                println!(
+                    "  Fixed boundaries: {}",
+                    f.fix_boundaries.join(", ").escape_default()
+                );
+            }
             if !f.aliases.is_empty() {
                 println!("  Aliases: {}", f.aliases.join(", ").escape_default());
             }
@@ -632,7 +656,7 @@ fn run(
             } else {
                 println!("  No confirmed upgrade candidate");
             }
-            println!("  {}", f.note);
+            println!("  {}\n", f.note.escape_default());
         }
         for s in &report.skipped {
             eprintln!("Skipped: {}", s.escape_default());
@@ -643,15 +667,6 @@ fn run(
         if report.inventory.is_empty() {
             println!("No eligible packages found");
         }
-        println!(
-            "{}: {} packages, {} findings, {} excluded, {} skipped, {} errors",
-            report.status,
-            report.inventory.len(),
-            report.findings.len(),
-            report.excluded,
-            report.skipped.len(),
-            report.errors.len()
-        );
         if preview {
             println!("Preview only. No vulnerability lookup performed.");
         }

@@ -185,13 +185,13 @@ The fixture suite covers overlap, bounded scans, private sources and pinned MCP 
 
 Scheduler registration and removal were tested on Windows and Linux. A Windows scheduled scan displayed a popup with two findings. On a Raspberry Pi Wayland session, a notify-send test popup was visually observed through Raspberry Pi Connect and a real systemd job passed repeat suppression and incomplete-scan recovery checks with a public fixture. A process-scoped network namespace blocked network access for a scheduled-run invocation. The OSV error left delivered alerts and the last complete timestamp intact. A subsequent online systemd run succeeded without another notification. The outage test isolated the process rather than disconnecting the host, preserving remote access.
 
-### M4 — Release readiness · proposed v1.0
+### M4 — Release readiness · 0.x
 
 - [ ] Stabilize CLI and JSON schema. Document supported platforms, limitations, privacy, upgrade and removal. A forward-looking [0.x and schema contract](docs/cli-and-json.md) and contract tests are in place, but no 1.0 compatibility promise has been made.
 - [ ] Build versioned binaries in CI from reviewed tags. Publish checksums and a verification procedure. The `v0.1.1` draft workflow produced three assets with verified checksums and provenance; public release remains pending. See the [verification guide](docs/releases.md).
 - [x] Test clean-machine installation and removal. Fresh hosted Windows and Linux x86-64/ARM64 runners verified the draft artifacts and scheduler lifecycle; graphical desktop testing used existing machines. Package-manager distribution, self-update and remote bootstrap scripts remain deferred.
 
-**Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. No release claim precedes the actual release.
+**Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. Review dependency notices before public distribution. A public release and a 1.0 compatibility promise are separate later decisions; code signing is deferred.
 
 The [v0.1.1 release review](docs/release-review.md) records candidate notes and verification evidence. The `v0.1.2` draft is superseded after failure injection exposed a rollback bug. The `v0.1.3` draft contains the fix and passed the real Windows task test. The `v0.2.0` draft adds Windows task-definition snapshots and target-specific toolchain notices; fresh-runner checks, checksums and provenance passed. The [license review](docs/license-review.md) identifies remaining attribution questions. The 1.0 release promise remains open.
 

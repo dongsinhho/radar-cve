@@ -32,6 +32,10 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
+The maintainer chose 0.x release readiness for M4, accepted the documented Windows task limitations, deferred code signing and made license review a prerequisite for public distribution. Public publication is a separate decision. A v0.2.2 draft is being prepared for the improved terminal and one-shot scripts.
+
+The maintainer requested easier one-shot usage and terminal output before closing M4. README now shows direct downloaded-binary commands and optional GitHub CLI scripts for Linux and Windows, which verify checksums and attestations before running. No public release exists; authenticated maintainers can use the draft. Terminal output now groups findings and surfaces scan status and coverage counts first. These changes are on the working tree after the v0.2.1 tag and are not in its artifacts; a new candidate and artifact verification are required. The Windows script was exercised with the draft and a synthetic preview; the Linux script passed syntax checking but has not yet been exercised end to end because GitHub CLI is absent in WSL.
+
 1. Complete the remaining third-party attribution and license review before distribution, including target-specific license choices and notices. Review the 1.0 CLI/JSON compatibility promise and release notes before considering public release.
 2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
 3. Extend formats through focused fixtures as requested.
