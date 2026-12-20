@@ -31,6 +31,8 @@ Replace names with the actual version and target. Checksums detect mismatches bu
 
 Linux musl binaries are statically linked, although kernel and architecture compatibility still need verification. Linux desktop notifications need `notify-send` and an active notification service. Windows scheduled notifications require an interactive user session.
 
+The v0.2.1 candidate workflow pins Rust 1.100.1 and explicitly links the runner's `musl-dev` archive; it checks the linker map and packages the corresponding musl and musl-dev copyright notices. It links Rust's `libunwind` separately and includes its pinned upstream license in the target notices. Verify these checks and materials in the actual release run.
+
 The v0.1.2 Windows MSVC binary imports Visual C++ runtime DLLs. A target system may need a sufficiently recent [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Check the runtime imports for each candidate; hosted Windows runners may already have the runtime installed.
 
 To run a downloaded Linux binary, mark it executable with `chmod +x`, then use `./radar-cve-<version>-<target> scan . --preview`. Keep the binary at a permanent path before using `install`. To remove a schedule and its saved files, run `uninstall --purge`, then remove the binary. A plain `uninstall` retains user data.

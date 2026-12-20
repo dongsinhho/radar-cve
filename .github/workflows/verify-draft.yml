@@ -43,7 +43,7 @@ jobs:
           cd assets
           file="radar-cve-${RELEASE_TAG}-${TARGET}"
           sha256sum --check SHA256SUMS
-          python -c 'import os,tarfile; tag=os.environ["RELEASE_TAG"]; target=os.environ["TARGET"].removesuffix(".exe"); a=tarfile.open(f"radar-cve-{tag}-{target}-notices.tar.gz"); n=set(a.getnames()); assert "rust/COPYRIGHT-library.html" in n and "rust/licenses/MIT.txt" in n; assert "linux-musl" not in target or "musl/copyright" in n; s=tarfile.open(f"radar-cve-{tag}-sources.tar.gz"); n=set(s.getnames()); assert {"./THIRD-PARTY-LICENSES.txt", "./vendor/option-ext/LICENSE.txt", "./vendor/option-ext/src/lib.rs", "./additional-notices/winapi-gnu/LICENSE-MIT"} <= n'
+          python -c 'import os,tarfile; tag=os.environ["RELEASE_TAG"]; target=os.environ["TARGET"].removesuffix(".exe"); a=tarfile.open(f"radar-cve-{tag}-{target}-notices.tar.gz"); n=set(a.getnames()); assert {"rust/COPYRIGHT-library.html", "rust/licenses/MIT.txt", "llvm/libunwind-LICENSE.txt"} <= n; assert "linux-musl" not in target or {"musl/copyright", "musl-dev/copyright"} <= n; assert "linux-musl" not in target or b"Linker map: system musl-dev libc.a" in a.extractfile("BUILD-INFO.txt").read(); s=tarfile.open(f"radar-cve-{tag}-sources.tar.gz"); n=set(s.getnames()); assert {"./THIRD-PARTY-LICENSES.txt", "./vendor/option-ext/LICENSE.txt", "./vendor/option-ext/src/lib.rs", "./additional-notices/winapi-gnu/LICENSE-MIT"} <= n'
           chmod +x "$file"
           mkdir fixture
           printf '%s' '{"lockfileVersion":3,"packages":{"":{},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}' > fixture/package-lock.json

@@ -2,7 +2,7 @@
 
 A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.0` is a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.1` is being prepared as a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Requirements and build
 

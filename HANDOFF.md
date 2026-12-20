@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release review in progress. `v0.2.0` is a verified draft, not a published release; `v0.1.2` is superseded.
+**Current phase:** M4 release review in progress. `v0.2.0` is a verified draft, not a published release; `v0.2.1` is being prepared and `v0.1.2` is superseded.
 
 ## Resume here
 
@@ -32,7 +32,7 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Resolve the actual self-contained musl provenance and matching copyright notice for each release target as documented in the [license review](docs/license-review.md); review the remaining third-party attributions before distribution.
+1. Run the v0.2.1 release workflow and verify both Linux linker-map checks, generated notices, source materials, provenance and fresh-runner checks. Review remaining attributions before distribution.
 2. Review Windows task ownership limitations and a 1.0 compatibility promise before publication. Do not publish v0.1.2.
 3. Extend formats through focused fixtures as requested.
 
@@ -57,6 +57,8 @@ The `v0.1.3` [release workflow](https://github.com/dongsinhho/radar-cve/actions/
 Work for v0.2.0 stores a local Windows task-definition snapshot and compares all task XML metadata except the enabled state before changing or deleting a task. Local Windows GNU tests covered install, update, enable/disable, refusal after external trigger changes, legacy task refusal/removal with the old binary, and restoration after an injected failure. A local notice archive included Rust standard-library attribution and musl package copyright. A same-user process can modify both task and snapshot, so this is not a security boundary. Older Windows schedules lack a snapshot and must be removed using the old executable before installing the new one. M4 remains open pending full distribution-notice review.
 
 The [v0.2.0 draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50616211833) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50616751107) passed for all three targets. The seven downloaded binaries, source and target-specific notice archives passed checksums and provenance verification. The archives include Rust standard-library notices, the installed musl package notice on each Linux runner, MPL source/license, and supplemental winapi GNU texts; vendored metadata resolved offline. A local linker map used Rust's self-contained musl rather than proving use of the runner package. Rust's source scripts at the recorded toolchain commit reference musl 1.2.5 while runner package metadata says 1.2.4; the actual build linkage and corresponding notice still need review. M4 remains open; no release has been published.
+
+The pending v0.2.1 workflow pins Rust 1.100.1, uses `musl-gcc` and disables self-contained linking so Linux builds use the runner's `musl-dev` libc. It supplies the pinned Rust toolchain's `libunwind.a` separately, checks the final linker map for both expected archives and includes the matching package copyright and LLVM libunwind license. Local x86-64 musl tests and a release build passed with these flags; the actual application linker map passed the notice check and a self-contained linker map was rejected. ARM64 and the final GitHub artifacts still need verification. M4 and public release remain open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
