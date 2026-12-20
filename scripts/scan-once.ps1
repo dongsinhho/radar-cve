@@ -1,6 +1,6 @@
 # Requires GitHub CLI; authenticate to access a draft release.
 $ErrorActionPreference = 'Stop'
-$version = if ($env:RADAR_CVE_VERSION) { $env:RADAR_CVE_VERSION } else { 'v0.2.2' }
+$version = if ($env:RADAR_CVE_VERSION) { $env:RADAR_CVE_VERSION } else { 'v0.2.3' }
 if ($version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { throw 'Invalid release version' }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'Install GitHub CLI first.' }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('radar-cve-' + [guid]::NewGuid().ToString('N'))

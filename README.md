@@ -2,30 +2,30 @@
 
 A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.2` is being prepared as a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.3` is being prepared as a release candidate; no binary release has been published. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Run a downloaded binary
 
-After a binary release is published, download the asset for your platform and `SHA256SUMS` from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases), verify its checksum and provenance using the [release guide](docs/releases.md), then run it directly. No Rust installation is needed. The current `v0.2.2` candidate is a draft, accessible only to repository collaborators; there is no public download yet.
+After a binary release is published, download the asset for your platform and `SHA256SUMS` from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases), verify its checksum and provenance using the [release guide](docs/releases.md), then run it directly. No Rust installation is needed. The current `v0.2.3` candidate is a draft, accessible only to repository collaborators; there is no public download yet.
 
 Windows PowerShell (replace the filename with the downloaded asset):
 
 ```powershell
-.\radar-cve-v0.2.2-x86_64-pc-windows-msvc.exe scan --preview
-.\radar-cve-v0.2.2-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
+.\radar-cve-v0.2.3-x86_64-pc-windows-msvc.exe scan --preview
+.\radar-cve-v0.2.3-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
 ```
 
 Linux:
 
 ```sh
-chmod +x ./radar-cve-v0.2.2-x86_64-unknown-linux-musl
-./radar-cve-v0.2.2-x86_64-unknown-linux-musl scan --preview
-./radar-cve-v0.2.2-x86_64-unknown-linux-musl scan ./my-project
+chmod +x ./radar-cve-v0.2.3-x86_64-unknown-linux-musl
+./radar-cve-v0.2.3-x86_64-unknown-linux-musl scan --preview
+./radar-cve-v0.2.3-x86_64-unknown-linux-musl scan ./my-project
 ```
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. The scripts require [GitHub CLI](https://cli.github.com/); they download the selected release, verify checksum and provenance, run the scan, and remove temporary files. They default to `v0.2.2`; set `RADAR_CVE_VERSION` to select another version. Drafts require GitHub authentication and access. Review scripts before running downloaded code.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. The scripts require [GitHub CLI](https://cli.github.com/); they download the selected release, verify checksum and provenance, run the scan, and remove temporary files. They default to `v0.2.3`; set `RADAR_CVE_VERSION` to select another version. Drafts require GitHub authentication and access. Review scripts before running downloaded code.
 
 ## Build from source
 
