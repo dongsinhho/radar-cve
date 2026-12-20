@@ -183,7 +183,7 @@ The fixture suite covers overlap, bounded scans, private sources and pinned MCP 
 
 **Exit gate:** on real Windows and Linux desktop sessions, install twice, trigger a job, confirm one notification for a new finding, rerun unchanged, simulate failure, recover and uninstall without touching unrelated tasks.
 
-Scheduler registration and removal were tested on Windows and Linux. The full desktop notification exit gate remains open because the available WSL session has no graphical notification service and Windows popup visibility was not independently observed.
+Scheduler registration and removal were tested on Windows and Linux. The Windows test popup was observed in the desktop accessibility tree. The full desktop notification exit gate remains open because notification delivery did not work in the available WSLg session, even after a notification service was installed.
 
 ### M4 — Release readiness · proposed v1.0
 

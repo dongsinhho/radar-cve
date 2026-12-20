@@ -520,10 +520,25 @@ fn notify(message: &str) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
-        let status = Command::new("notify-send")
+        let mut child = Command::new("notify-send")
             .args(["--urgency=critical", "radar-cve", message])
-            .status()
+            .spawn()
             .map_err(|e| format!("Cannot invoke notify-send: {e}"))?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let status = loop {
+            match child
+                .try_wait()
+                .map_err(|e| format!("Cannot wait for notification: {e}"))?
+            {
+                Some(status) => break status,
+                None if std::time::Instant::now() >= deadline => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("Desktop notification timed out".into());
+                }
+                None => std::thread::sleep(std::time::Duration::from_millis(100)),
+            }
+        };
         if !status.success() {
             return Err("Desktop notification failed".into());
         }
