@@ -63,6 +63,9 @@ enum Command {
         /// Output JSON.
         #[arg(long)]
         json: bool,
+        /// Show individual skipped entries after the summary.
+        #[arg(long)]
+        show_skipped: bool,
         /// Comma-separated ecosystems: npm,pip,go,cargo,mcp.
         #[arg(long, value_delimiter = ',')]
         only: Vec<Ecosystem>,
@@ -455,6 +458,7 @@ struct ScopeOptions {
     all: bool,
     max_depth: u16,
     max_entries: u32,
+    show_skipped: bool,
 }
 fn run(
     options: ScopeOptions,
@@ -658,11 +662,33 @@ fn run(
             }
             println!("  {}\n", f.note.escape_default());
         }
-        for s in &report.skipped {
-            eprintln!("Skipped: {}", s.escape_default());
+        if !report.skipped.is_empty() {
+            let mut groups = BTreeMap::<&str, usize>::new();
+            for s in &report.skipped {
+                let reason = s
+                    .rsplit_once(": ")
+                    .map_or("Other skipped entries", |(_, reason)| reason);
+                *groups.entry(reason).or_default() += 1;
+            }
+            eprintln!("Skipped entries by reason:");
+            for (reason, count) in groups {
+                eprintln!("  {count} x {}", reason.escape_default());
+            }
+            if options.show_skipped {
+                for s in &report.skipped {
+                    eprintln!("  {}", s.escape_default());
+                }
+            } else {
+                eprintln!("  Run again with --show-skipped for individual entries, or use --json.");
+            }
         }
         for e in &report.errors {
             eprintln!("Error: {}", e.escape_default());
+            if e.contains("traversal entry limit reached") {
+                eprintln!(
+                    "  Scan incomplete. Narrow the path or use --max-entries (up to 5000000); --exclude-dir can reduce traversal."
+                );
+            }
         }
         if report.inventory.is_empty() {
             println!("No eligible packages found");
@@ -704,6 +730,7 @@ fn main() -> ExitCode {
             max_entries,
             preview,
             json,
+            show_skipped,
             only,
             exclude_package,
             exclude_dir,
@@ -715,6 +742,7 @@ fn main() -> ExitCode {
                 all,
                 max_depth,
                 max_entries,
+                show_skipped,
             },
             preview,
             json,

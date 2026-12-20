@@ -62,3 +62,33 @@ fn missing_directory_and_invalid_cli_have_distinct_exit_codes() {
     assert_eq!(output.status.code(), Some(3));
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn skipped_entries_are_summarized_and_can_be_expanded() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("requirements.txt"),
+        "example>=1.0\nother>=2.0\n",
+    )
+    .unwrap();
+    let run = |details: bool| {
+        let mut command = Command::new(executable());
+        command.arg("scan").arg(dir.path()).arg("--preview");
+        if details {
+            command.arg("--show-skipped");
+        }
+        command.output().unwrap()
+    };
+    let compact = run(false);
+    assert_eq!(compact.status.code(), Some(2));
+    let stderr = String::from_utf8(compact.stderr).unwrap();
+    assert!(stderr.contains("Skipped entries by reason:"));
+    assert!(stderr.contains("--show-skipped"));
+    let expanded = run(true);
+    assert_eq!(expanded.status.code(), Some(2));
+    assert!(
+        String::from_utf8(expanded.stderr)
+            .unwrap()
+            .contains("requirements.txt")
+    );
+}
