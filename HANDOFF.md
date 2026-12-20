@@ -32,8 +32,8 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Test the downloaded `v0.1.1` draft assets on clean Windows, Linux x86-64 and Linux ARM64 hosts, including scheduled notification and removal. Publish only after the release is reviewed.
-2. Review the results against the M4 exit gate and update the release notes and plan.
+1. Review release notes, scheduler ownership, dependency licenses, privacy behavior and the CLI/JSON compatibility promise. The release remains a draft; publish only after maintainer review.
+2. Review the remaining M4 release and compatibility gates before marking the milestone complete.
 3. Review scheduler ownership, Windows task recovery, dependency licenses and privacy behavior before release. Extend formats through focused fixtures.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
@@ -42,7 +42,9 @@ M4 adds a manual release-candidate workflow for Linux x86-64, Linux ARM64 and Wi
 
 Further artifact testing used a freshly installed Debian 13 WSL distribution and a new user: the Linux x86-64 binary ran preview and registered, disabled, enabled and purged a systemd user timer. `libnotify-bin` and `dbus-user-session` were installed, but this environment had no desktop popup verification. The Windows artifact registered, disabled, enabled and purged a Task Scheduler task on the existing Windows host. The ARM64 artifact did the same on the existing Raspberry Pi and `test-notification` returned successfully; the popup was not visually verified in this run. Neither Windows nor ARM64 was tested on a clean host during those lifecycle checks. The Debian WSL distribution and its test user remain installed. The M4 clean-host and desktop acceptance checks remain open.
 
-On a later attempt, the user supplied a screenshot confirming the `v0.1.1` ARM64 test-notification popup. Orca computer use accessed the Raspberry Pi Connect window. An isolated public lodash fixture was scanned by a systemd job using the downloaded ARM64 artifact: the report was complete and local state recorded two high-severity findings as delivered. A second systemd run succeeded; duplicate suppression was not independently observed in that run. The schedule, saved test data and temporary files were removed, and the timer is inactive. The scheduled finding popup itself was not visually distinguished from the earlier test popup. Clean Windows and ARM64 host checks remain open, as does the public release and 1.0 contract review.
+On a later attempt, the user supplied a screenshot confirming the `v0.1.1` ARM64 test-notification popup. Orca computer use accessed the Raspberry Pi Connect window. An isolated public lodash fixture was scanned by a systemd job using the downloaded ARM64 artifact: the report was complete and local state recorded two high-severity findings as delivered. A second systemd run succeeded; duplicate suppression was not independently observed in that run. A subsequent fresh fixture run visibly displayed the scheduled finding popup through Raspberry Pi Connect. The schedule, saved test data and temporary files were removed.
+
+The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50611908825) downloaded the draft assets, checked SHA-256, ran synthetic previews and installed, disabled, enabled and removed schedules on new GitHub-hosted Windows x86-64 and Linux x86-64/ARM64 runners. These runners are headless; graphical notification verification used the existing Raspberry Pi desktop, and earlier Windows desktop testing used a locally built binary. The first workflow attempt lacked permission to read a draft; the successful workflow requires contents write access for draft access and should only be dispatched by trusted maintainers. Public release and the 1.0 contract review remain open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 

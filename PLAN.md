@@ -189,7 +189,7 @@ Scheduler registration and removal were tested on Windows and Linux. A Windows s
 
 - [ ] Stabilize CLI and JSON schema. Document supported platforms, limitations, privacy, upgrade and removal. A [contract](docs/cli-and-json.md) and initial contract tests are in place, but no 1.0 compatibility promise has been made.
 - [ ] Build versioned binaries in CI from reviewed tags. Publish checksums and a verification procedure. The `v0.1.1` draft workflow produced three assets with verified checksums and provenance; public release remains pending. See the [verification guide](docs/releases.md).
-- [ ] Test clean-machine installation and removal, then consider package managers. Defer self-update and remote bootstrap scripts until integrity checks and ownership are defined.
+- [x] Test clean-machine installation and removal. Fresh hosted Windows and Linux x86-64/ARM64 runners verified the draft artifacts and scheduler lifecycle; graphical desktop testing used existing machines. Package-manager distribution, self-update and remote bootstrap scripts remain deferred.
 
 **Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. No release claim precedes the actual release.
 
