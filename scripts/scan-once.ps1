@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $version = if ($env:RADAR_CVE_VERSION) { $env:RADAR_CVE_VERSION } else { 'v0.2.4' }
 if ($version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { throw 'Invalid release version' }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'Install GitHub CLI first.' }
+$helpText = & gh attestation verify --help 2>$null | Out-String
+if ($LASTEXITCODE -ne 0 -or $helpText -notmatch '--deny-self-hosted-runners') { throw 'GitHub CLI is too old for provenance verification. Update GitHub CLI from https://cli.github.com/.' }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('radar-cve-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {

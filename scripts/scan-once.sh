@@ -4,9 +4,23 @@ set -euo pipefail
 version="${RADAR_CVE_VERSION:-v0.2.4}"
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || { echo 'Invalid version' >&2; exit 3; }
 case "$(uname -m)" in x86_64) arch=x86_64;; aarch64|arm64) arch=aarch64;; *) echo 'Unsupported Linux architecture' >&2; exit 3;; esac
-for cmd in curl gh python3 sha256sum; do command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 3; }; done
+for cmd in curl python3 sha256sum tar; do command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 3; }; done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+gh_bin=gh
+if ! command -v gh >/dev/null 2>&1 || ! gh attestation verify --help 2>/dev/null | grep -q -- '--deny-self-hosted-runners'; then
+    # Pin the official GitHub CLI release and archive hashes; do not trust a mutable checksum file.
+    case "$arch" in
+        x86_64) gh_arch=amd64; gh_sha=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e ;;
+        aarch64) gh_arch=arm64; gh_sha=46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02 ;;
+    esac
+    gh_file="gh_2.108.0_linux_${gh_arch}.tar.gz"
+    echo 'GitHub CLI is missing or too old; downloading a verified temporary copy.' >&2
+    curl -fsSL "https://github.com/cli/cli/releases/download/v2.108.0/$gh_file" -o "$tmp/$gh_file"
+    (cd "$tmp" && printf '%s  %s\n' "$gh_sha" "$gh_file" | sha256sum -c -)
+    tar -xzf "$tmp/$gh_file" -C "$tmp" "gh_2.108.0_linux_${gh_arch}/bin/gh"
+    gh_bin="$tmp/gh_2.108.0_linux_${gh_arch}/bin/gh"
+fi
 file="radar-cve-${version}-${arch}-unknown-linux-musl"
 base="https://github.com/dongsinhho/radar-cve/releases/download/$version"
 curl -fsSL "$base/$file" -o "$tmp/$file"
@@ -24,6 +38,6 @@ with open(sys.argv[2], 'w', encoding='utf8') as out:
     for item in attestations:
         out.write(json.dumps(item['bundle'])+'\n')
 PY
-gh attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners
+"$gh_bin" attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners
 chmod +x "$tmp/$file"
 "$tmp/$file" scan "$@"
