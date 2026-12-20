@@ -1,6 +1,6 @@
 # radar-cve handoff
 
-**Current phase:** M4 release candidate verification in progress. `v0.1.2` is a superseded draft, not a published release; `v0.1.3` is being prepared.
+**Current phase:** M4 release review in progress. `v0.1.3` is a verified draft, not a published release; `v0.1.2` is superseded.
 
 ## Resume here
 
@@ -32,8 +32,8 @@ Repository settings to preserve are public visibility, default branch `main`, Is
 
 ## Next work when implementation is requested
 
-1. Build and verify the `v0.1.3` draft, its release notes, sources, checksums, attestations and Windows rollback test on the actual MSVC runner.
-2. Resolve remaining [third-party license review](docs/license-review.md) items, assess Windows task metadata ownership, and review any 1.0 compatibility promise before publication.
+1. Resolve remaining [third-party license review](docs/license-review.md) items, including Rust standard library/musl notices and attribution in distributed materials; assess Windows task metadata ownership and a 1.0 compatibility promise before publication.
+2. Review the v0.1.3 draft notes and evidence, and prepare a new candidate if distribution materials or implementation change. Do not publish v0.1.2.
 3. Extend formats through focused fixtures as requested.
 
 The README now organizes source builds, one-shot scans, scheduling, privacy and coverage into a user-oriented guide. It identifies `v0.1.1` as a draft and retains the outstanding M4 verification gate.
@@ -51,6 +51,8 @@ The release review adds draft notes and identifies distribution-license material
 The `v0.1.2` [draft workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613590885) succeeded and includes a source archive with the tagged project, vendored locked dependencies and license-expression inventory. All four downloaded assets passed checksum and attestation verification; the archive includes the MPL-2.0 dependency source and license, and its vendored metadata resolved offline. The [fresh-runner workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50613991519) passed preview and scheduler lifecycle checks for all three binaries. Windows scheduling checks the task's sole executable action against the previous saved configuration before changing or deleting it, snapshots XML before replacement and attempts restoration on failure. Local Windows GNU checks covered install, update, disable, enable, remove, rejection of a changed action, configuration rollback and manual XML export/import. The restoration failure path had not been injected end to end at that stage. Action matching reduces accidental collisions but does not verify other task properties or prove ownership. The earlier `v0.1.1` draft does not contain these changes. M4 and public release remain open.
 
 An injected failure after updating an actual temporary Windows task exposed a v0.1.2 bug: the open XML backup prevented `schtasks` from reading it. The test task was removed, the draft was marked superseded, and closing the file handle before restoring made the same Windows GNU test pass. The test also checks that the original trigger and action are restored; it is opt-in locally and added to Windows CI and future release workflows. A separate simulated test covers restoration failure reporting. The [license review](docs/license-review.md) found three vendored crates without root license files and further Rust standard-library/musl notice work. Review release notes and all relevant notices before distribution; M4 remains open.
+
+The `v0.1.3` [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50614954013) passed, including the injected real-task rollback test on a Windows MSVC runner. A [fresh-runner check](https://github.com/dongsinhho/radar-cve/actions/runs/50615327360) passed all three targets. Four downloaded assets passed SHA-256 and provenance verification; the source archive contains the MPL license and source and resolves Cargo metadata offline. Draft release notes point recipients to the archive and state the Windows Visual C++ runtime prerequisite. The license review found `r-efi` license terms in `AUTHORS` and winapi GNU source copyright headers; these packages were absent from the three release target graphs. The MSVC binary imports `VCRUNTIME140.dll`; the hosted runner is not proof that every clean Windows machine has the required runtime. Public release and full distribution-notice review remain open.
 
 GitHub CI passed on Ubuntu and Windows for commit `55fe05c`. A subsequent action update addresses a Node runtime deprecation warning.
 
