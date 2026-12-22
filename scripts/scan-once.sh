@@ -4,7 +4,7 @@ set -euo pipefail
 version="${RADAR_CVE_VERSION:-v0.2.4}"
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || { echo 'Invalid version' >&2; exit 3; }
 case "$(uname -m)" in x86_64) arch=x86_64;; aarch64|arm64) arch=aarch64;; *) echo 'Unsupported Linux architecture' >&2; exit 3;; esac
-for cmd in curl python3 sha256sum tar; do command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 3; }; done
+for cmd in curl python3 sha256sum tar timeout; do command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 3; }; done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 gh_bin=gh
@@ -16,18 +16,18 @@ if ! command -v gh >/dev/null 2>&1 || ! gh attestation verify --help 2>/dev/null
     esac
     gh_file="gh_2.108.0_linux_${gh_arch}.tar.gz"
     echo 'GitHub CLI is missing or too old; downloading a verified temporary copy.' >&2
-    curl -fsSL "https://github.com/cli/cli/releases/download/v2.108.0/$gh_file" -o "$tmp/$gh_file"
+    curl --connect-timeout 15 --max-time 120 -fsSL "https://github.com/cli/cli/releases/download/v2.108.0/$gh_file" -o "$tmp/$gh_file"
     (cd "$tmp" && printf '%s  %s\n' "$gh_sha" "$gh_file" | sha256sum -c -)
     tar -xzf "$tmp/$gh_file" -C "$tmp" "gh_2.108.0_linux_${gh_arch}/bin/gh"
     gh_bin="$tmp/gh_2.108.0_linux_${gh_arch}/bin/gh"
 fi
 file="radar-cve-${version}-${arch}-unknown-linux-musl"
 base="https://github.com/dongsinhho/radar-cve/releases/download/$version"
-curl -fsSL "$base/$file" -o "$tmp/$file"
-curl -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
+curl --connect-timeout 15 --max-time 120 -fsSL "$base/$file" -o "$tmp/$file"
+curl --connect-timeout 15 --max-time 30 -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
 (cd "$tmp" && awk -v expected="$file" '$2 == expected { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS | sha256sum -c -)
 digest=$(sha256sum "$tmp/$file" | awk '{print $1}')
-curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/dongsinhho/radar-cve/attestations/sha256:$digest" -o "$tmp/attestations.json"
+curl --connect-timeout 15 --max-time 30 -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/dongsinhho/radar-cve/attestations/sha256:$digest" -o "$tmp/attestations.json"
 python3 - "$tmp/attestations.json" "$tmp/bundles.jsonl" <<'PY'
 import json,sys
 with open(sys.argv[1], encoding='utf8') as source:
@@ -38,6 +38,13 @@ with open(sys.argv[2], 'w', encoding='utf8') as out:
     for item in attestations:
         out.write(json.dumps(item['bundle'])+'\n')
 PY
-"$gh_bin" attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners
+echo 'Verifying release provenance (timeout: 90 seconds)...' >&2
+if timeout 90 "$gh_bin" attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners; then
+    :
+else
+    code=$?
+    if [ "$code" -eq 124 ]; then echo 'Provenance verification timed out. Check your connection and try again.' >&2; fi
+    exit "$code"
+fi
 chmod +x "$tmp/$file"
 "$tmp/$file" scan "$@"

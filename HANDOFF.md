@@ -20,13 +20,17 @@ The CLI supports preview, JSON, exclusions, severity filters, bounded traversal,
 
 The v0.2.4 [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50631587678) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50632023538) passed for Windows x86-64 and Linux x86-64/ARM64. Seven downloaded assets passed checksum and provenance checks. Release artifacts include source, dependency materials and target-specific notices; attribution review remains open despite the maintainer's explicit request to publish.
 
-One-shot scripts on `main` download public assets without GitHub login and verify provenance. On Linux, an old or missing GitHub CLI triggers a temporary pinned CLI download with checksum verification. A no-token WSL preview passed with `gh` 2.46; ARM64 fallback verified the CLI and artifact and reported an intentionally missing test path. A subsequent immutable-URL run stalled at provenance verification and was interrupted; raw `main` also returned stale cache during testing. The immutable v0.2.4 source archive contains earlier helper scripts.
+One-shot scripts on `main` download public assets without GitHub login and verify provenance. On Linux, an old or missing GitHub CLI triggers a temporary pinned CLI download with checksum verification. A no-token WSL preview passed with `gh` 2.46; ARM64 fallback verified the CLI and artifact and reported an intentionally missing test path. A previous immutable-URL run stalled at provenance verification and raw `main` returned stale cache. The Linux helper now bounds downloads and provenance verification; it fails closed with a timeout message. A no-token WSL preview and a simulated verification timeout passed. The Windows helper also passed a no-token preview. The immutable v0.2.4 source archive contains earlier helper scripts.
+
+The README now starts with a one-command Linux preview and an illustrative GIF reconstructed from a synthetic public lodash fixture. Rust formatting, clippy and tests passed on WSL (the network-dependent test remained ignored).
 
 ## Open work
 
 - [Large-scan traversal limits](https://github.com/dongsinhho/radar-cve/issues/1): v0.2.4 reports incomplete coverage and suggests narrower paths or a higher limit; the broader user experience remains open.
-- [One-shot timeout and cache resilience](https://github.com/dongsinhho/radar-cve/issues/2).
+- [One-shot timeout and cache resilience](https://github.com/dongsinhho/radar-cve/issues/2): Linux timeouts are implemented; cache resilience and broader verification remain open.
 - [Third-party license and attribution review](https://github.com/dongsinhho/radar-cve/issues/3); see [license review](docs/license-review.md).
 - [Additional metadata coverage](https://github.com/dongsinhho/radar-cve/issues/4) and [WinGet mapping](https://github.com/dongsinhho/radar-cve/issues/5).
+
+Three contributor-friendly issues are open: [skipped-entry tests](https://github.com/dongsinhho/radar-cve/issues/6), [one-shot troubleshooting](https://github.com/dongsinhho/radar-cve/issues/7), and [incomplete-scan example](https://github.com/dongsinhho/radar-cve/issues/8). Next, monitor contributor questions and continue the open work above.
 
 Use Git history for earlier milestone details. At the end of substantive work update this handoff with verified state, blockers and the next action; update PLAN when product decisions change.

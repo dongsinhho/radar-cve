@@ -2,7 +2,21 @@
 
 A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.4` is the first public release. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed, while release and compatibility review remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+Scan once or schedule desktop alerts on Windows and Linux. Discovery runs locally; online checks query OSV and require Internet access.
+
+![Illustrative terminal scan showing four findings for a public lodash fixture](docs/media/scan-demo.gif)
+
+*Illustrative reconstruction from a scan of a public lodash fixture; output is shortened and advisory data can change.*
+
+Try a local preview of the current directory (the helper verifies its downloaded binary first):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . --preview
+```
+
+For Windows, see the [PowerShell instructions](#run-a-downloaded-binary). Remove `--preview` to query OSV, which receives package names, ecosystems, versions and your IP address. Review the script before running downloaded code.
+
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.4` is the first public release. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; third-party attribution review and a 1.0 compatibility commitment remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Run a downloaded binary
 
@@ -25,7 +39,7 @@ chmod +x ./radar-cve-v0.2.4-x86_64-unknown-linux-musl
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code.
 
 For example, after installing the prerequisites, run one command on Linux:
 
