@@ -36,3 +36,13 @@ The v0.2.1 candidate workflow pins Rust 1.100.1 and explicitly links the runner'
 The v0.1.2 Windows MSVC binary imports Visual C++ runtime DLLs. A target system may need a sufficiently recent [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Check the runtime imports for each candidate; hosted Windows runners may already have the runtime installed.
 
 To run a downloaded Linux binary, mark it executable with `chmod +x`, then use `./radar-cve-<version>-<target> scan . --preview`. Keep the binary at a permanent path before using `install`. To remove a schedule and its saved files, run `uninstall --purge`, then remove the binary. A plain `uninstall` retains user data.
+
+
+## Troubleshooting one-shot verification
+
+When running the verification commands above for a public release on Linux or Windows:
+
+- **Missing prerequisites (`gh`, `sha256sum`, or Visual C++ runtime):** install GitHub CLI (`gh`) and verify it is on `PATH` (`gh --version`). On Linux, ensure coreutils provides `sha256sum` and `grep`. On Windows, use PowerShell's built-in `Get-FileHash -Algorithm SHA256`, and install the [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if the binary reports a missing runtime DLL.
+- **GitHub API rate limits:** unauthenticated `gh attestation verify` calls can hit GitHub's API limits. Sign in with `gh auth login` (or wait for the limit window to reset) and re-run the verification command. Do not skip attestation verification just to work around a rate limit.
+- **Failed checksum or provenance verification:** stop and do not run the binary. Confirm that both the binary and `SHA256SUMS` came from the same release tag/draft, re-download from the official `dongsinhho/radar-cve` release page, and re-run both the SHA-256 check and `gh attestation verify <file> -R dongsinhho/radar-cve`. Never bypass checksum or provenance checks.
+- **Linux verification timeouts:** slow or restricted networks can cause `gh attestation verify` to time out. Check connectivity to `api.github.com` and any configured proxy variables, verify your clock is synchronized, and retry once network conditions improve. If verification still fails, do not proceed with an unverified binary.
