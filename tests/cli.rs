@@ -71,24 +71,61 @@ fn skipped_entries_are_summarized_and_can_be_expanded() {
         "example>=1.0\nother>=2.0\n",
     )
     .unwrap();
-    let run = |details: bool| {
+    fs::write(
+        dir.path().join("package-lock.json"),
+        r#"{"name":"demo","lockfileVersion":3,"packages":{"node_modules/local-pkg":{"version":"1.0.0","resolved":"file:../local-pkg"}}}"#,
+    )
+    .unwrap();
+    let run = |details: bool, json: bool| {
         let mut command = Command::new(executable());
         command.arg("scan").arg(dir.path()).arg("--preview");
         if details {
             command.arg("--show-skipped");
         }
+        if json {
+            command.arg("--json");
+        }
         command.output().unwrap()
     };
-    let compact = run(false);
+    let compact = run(false, false);
     assert_eq!(compact.status.code(), Some(2));
     let stderr = String::from_utf8(compact.stderr).unwrap();
-    assert!(stderr.contains("Skipped entries by reason:"));
-    assert!(stderr.contains("--show-skipped"));
-    let expanded = run(true);
-    assert_eq!(expanded.status.code(), Some(2));
+    assert!(stderr.contains("Skipped entries by reason:"), "{stderr}");
     assert!(
-        String::from_utf8(expanded.stderr)
-            .unwrap()
-            .contains("requirements.txt")
+        stderr.contains("1 x unsupported requirement"),
+        "missing requirements skip reason: {stderr}"
     );
+    assert!(
+        stderr.contains("non-public or unknown source"),
+        "missing npm skip reason: {stderr}"
+    );
+    assert!(stderr.contains("--show-skipped"), "{stderr}");
+
+    let expanded = run(true, false);
+    assert_eq!(expanded.status.code(), Some(2));
+    let expanded_stderr = String::from_utf8(expanded.stderr).unwrap();
+    assert!(
+        expanded_stderr.contains("requirements.txt"),
+        "{expanded_stderr}"
+    );
+    assert!(
+        expanded_stderr.contains("package-lock.json"),
+        "{expanded_stderr}"
+    );
+
+    let json_out = run(false, true);
+    assert_eq!(json_out.status.code(), Some(2));
+    let report: serde_json::Value = serde_json::from_slice(&json_out.stdout).unwrap();
+    let skipped = report["skipped"].as_array().unwrap();
+    assert!(
+        skipped.len() >= 2,
+        "expected at least 2 skipped entries in JSON: {skipped:?}"
+    );
+    let joined = skipped
+        .iter()
+        .map(|entry| entry.as_str().unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(joined.contains("requirements.txt"), "{joined}");
+    assert!(joined.contains("package-lock.json"), "{joined}");
 }
