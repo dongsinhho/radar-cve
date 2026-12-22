@@ -38,3 +38,38 @@ The top-level object has `schema_version` as an integer, `timestamp_unix` as sec
 `excluded` is a count of filtered package keys. `skipped` and `errors` are arrays of human-readable diagnostics. Treat their contents as unstable strings. They may include local paths or package names. An incomplete status overrides a zero-finding result.
 
 Consumers should ignore unknown object fields and should not depend on array ordering or diagnostic wording. Incompatible changes will increment `schema_version`. The application keeps JSON on stdout and human progress on stderr, even when a scan is incomplete. The report can include private metadata, so review before sharing.
+
+
+## Incomplete scans and traversal limits
+
+When a scan hits a directory-traversal budget (such as `--max-entries`), it stops walking further entries, marks the report `status` as `"incomplete"`, records the reason in `skipped`, and exits with code `2`—even if `findings` is empty.
+
+Synthetic example (invented path):
+
+```sh
+radar-cve scan /example/workspace --json
+```
+
+```json
+{
+  "schema_version": 1,
+  "timestamp_unix": 1760000000,
+  "scope": "projects",
+  "scan_roots": ["/example/workspace"],
+  "preview": false,
+  "status": "incomplete",
+  "inventory": [],
+  "findings": [],
+  "excluded": 0,
+  "skipped": ["traversal limit reached after 5000 entries"],
+  "errors": []
+}
+```
+
+Exit code: `2` (incomplete or failed result).
+
+To reduce traversal work and focus on relevant inputs:
+
+- Pass a narrower project directory instead of a broad parent folder (for example, `radar-cve scan /example/workspace/services/api`).
+- Exclude large generated or cache directories with `--exclude-dir`.
+- Increase `--max-entries` only when you intentionally want to scan more entries. Raising a limit increases scan time and I/O work and does not guarantee complete coverage (other limits or unreadable directories can still leave a scan incomplete).
