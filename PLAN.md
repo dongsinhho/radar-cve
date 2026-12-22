@@ -2,7 +2,7 @@
 
 **Stage: M4 release preparation · Targets: Windows and Linux · Language: Rust**
 
-This document records the product decisions and proposes a delivery sequence. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples describe intended behavior. No command has shipped.
+This document records product decisions and the delivery history. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples in planning sections describe intended behavior; see the [README](README.md) for implemented functionality. Version v0.2.4 is publicly released.
 
 ## 1. Product decisions
 
@@ -188,12 +188,12 @@ Scheduler registration and removal were tested on Windows and Linux. A Windows s
 ### M4 — Release readiness · 0.x
 
 - [x] Document the 0.x CLI and JSON contract, supported platforms, limitations, privacy, upgrade and removal. No 1.0 compatibility promise is made.
-- [x] Build versioned binaries in CI from reviewed tags, with checksums and verification procedure. The v0.2.3 draft artifacts passed checksums and provenance checks. See the [verification guide](docs/releases.md); public release remains a separate step.
+- [x] Build versioned binaries in CI from reviewed tags, with checksums and verification procedure. The v0.2.4 public release artifacts passed checksums and provenance checks. See the [verification guide](docs/releases.md).
 - [x] Test clean-machine installation and removal. Fresh hosted Windows and Linux x86-64/ARM64 runners verified the draft artifacts and scheduler lifecycle; graphical desktop testing used existing machines. Package-manager distribution, self-update and remote bootstrap scripts remain deferred.
 
-**Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. Review dependency notices before public distribution. A public release and a 1.0 compatibility promise are separate later decisions; code signing is deferred.
+**Exit gate:** a contributor can reproduce the documented example on a clean host and verify the downloaded artifact. Version v0.2.4 was published at the maintainer?s request with attribution review still open. A 1.0 compatibility promise and code signing remain deferred.
 
-**Status: complete for 0.x release readiness.** The v0.2.3 draft passed release and fresh-runner checks, and both one-shot scripts were exercised with a synthetic preview. Desktop testing used existing sessions. The outstanding [license review](docs/license-review.md) must be completed before public distribution; Windows signing and a 1.0 promise remain deferred.
+**Status: complete for 0.x release readiness.** The v0.2.3 draft passed release and fresh-runner checks, and both one-shot scripts were exercised with a synthetic preview. Desktop testing used existing sessions. The maintainer published v0.2.4 with the outstanding [license review](docs/license-review.md) documented; Windows signing and a 1.0 promise remain deferred.
 
 The [v0.1.1 release review](docs/release-review.md) records candidate notes and verification evidence. The `v0.1.2` draft is superseded after failure injection exposed a rollback bug. The `v0.1.3` draft contains the fix and passed the real Windows task test. The `v0.2.0` draft adds Windows task-definition snapshots and target-specific toolchain notices; fresh-runner checks, checksums and provenance passed. The [license review](docs/license-review.md) identifies remaining attribution questions. The 1.0 release promise remains open.
 
@@ -210,14 +210,14 @@ The [v0.1.1 release review](docs/release-review.md) records candidate notes and 
 
 Once Rust exists, run formatting, Clippy with warnings denied and locked tests on Windows and Linux. Routine tests use fixtures and mocks. Keep live tests optional and isolated from personal inventories. Review dependencies, licenses and privileged workflow changes before release.
 
-## 10. Decisions still open
+## 10. Follow-up work
 
-| Question | Resolve before | Evidence needed |
-| --- | --- | --- |
-| How should private names of unknown origin be handled by default? | First real inventory request | Preview UX and exclusion tests across ecosystems |
-| Which stable Rust version and libraries should be supported? | First implementation PR | Cross-platform build, maintenance and license review |
-| How should unknown severity affect thresholded notifications? | Alert policy implementation | Examples balancing missed warnings and noise |
-| How should WinGet IDs map to vendor advisories? | WinGet release | Measured coverage and false positives for public sample apps |
-| How can a desktop user inspect a scheduled finding after the popup closes? | Scheduled release | Compare a minimal local report with an explicit rescan, including privacy and retention |
+The current implementation and limitations are documented in the [README](README.md). Maintenance work is tracked in GitHub Issues rather than a second list of stale planning questions:
 
-The maintainer authorized M1 implementation. Keep the milestone open until its exit gate is verified.
+- [Improve traversal limits for large scans](https://github.com/dongsinhho/radar-cve/issues/1).
+- [Make one-shot verification more resilient](https://github.com/dongsinhho/radar-cve/issues/2).
+- [Complete third-party attribution review](https://github.com/dongsinhho/radar-cve/issues/3).
+- [Expand metadata coverage](https://github.com/dongsinhho/radar-cve/issues/4).
+- [Investigate WinGet mapping](https://github.com/dongsinhho/radar-cve/issues/5).
+
+A stable 1.0 compatibility promise, code signing, package-manager distribution and OS-level scanning remain deferred. Unknown-source exclusions, unknown-severity handling and local scheduled reports are implemented as described in the README.
