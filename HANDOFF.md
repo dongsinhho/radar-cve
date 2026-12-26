@@ -26,7 +26,7 @@ The README now starts with a one-command Linux preview and an illustrative GIF r
 
 ## Contributor PR review (2026-12-24)
 
-Reviewed open PRs #9 (7ec6899), #10 (b89dc5b), and #11 (63406d5); posted changes-requested reviews on all three without merging. PR #10 puts traversal-limit diagnostics in `skipped` although current output uses `errors`; reproduced with a synthetic preview fixture and exit code 2. PR #9 describes manual verification but does not cover the actual one-shot helper rate-limit and prerequisite behavior requested by #7. PR #11 adds useful offline tests, but its count assertions do not fully check both grouped reasons or exact JSON entries. PR #11 passed `cargo fmt`, clippy, and `cargo test` on WSL (one live OSV test ignored). GitHub Actions runs for all three PRs show `action_required`; approve/run CI when appropriate and verify Windows. Re-review current heads before decisions.
+Reviewed PRs #9 (7ec6899), #10 (b89dc5b), and #11 (63406d5), then posted changes-requested reviews. PR #10 puts traversal-limit diagnostics in `skipped` although current output uses `errors`; reproduced with a synthetic preview fixture and exit code 2. PR #9 describes manual verification but does not cover the actual one-shot helper rate-limit and prerequisite behavior requested by #7. PR #11 adds useful offline tests, but its count assertions do not fully check both grouped reasons or exact JSON entries. PR #11 passed `cargo fmt`, clippy, and `cargo test` on WSL (one live OSV test ignored). The original fork workflows required approval. The corrected maintainer changes were validated on main.
 
 ## Maintainer follow-up (2026-12-26)
 
@@ -37,5 +37,9 @@ The scan now avoids canonicalizing unrelated files and reports the affected root
 Both public-release helpers now bound provenance verification. The guide explains the independent script and release pins. The one-shot workflow exercises missing and old GitHub CLI on native Linux x86-64/ARM64 and anonymous verification on Windows.
 
 The v0.2.4 engineering attribution review records verified source and toolchain notices. The WinGet evaluation records fixture coverage and does not enable automatic matching. Future format adapters and WinGet integration require their own evidence and scope.
+
+Issues #1 through #8 and contributor PRs #9 through #11 were closed after publishing the corrected changes on main. The contribution is credited in commit `c2e2c95`. The public v0.2.4 release notes now distinguish the current helpers from the older tagged source scripts.
+
+The [public helper workflow](https://github.com/dongsinhho/radar-cve/actions/runs/51944064374) passed on native Linux x86-64 and ARM64 and Windows. WSL formatting, Clippy, tests, the live OSV fixture, and a simulated verification timeout passed. The [Rust workflow](https://github.com/dongsinhho/radar-cve/actions/runs/51944064472) records platform tests, including Windows Task Scheduler rollback.
 
 Use Git history for earlier milestone details. At the end of substantive work update this handoff with verified state, blockers and the next action; update PLAN when product decisions change.
