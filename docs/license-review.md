@@ -40,3 +40,9 @@ The source archive retains the license-expression inventory, MPL license and sou
 ## Public v0.2.5 follow-up
 
 Compared with v0.2.4, the release Cargo lockfile changes only the radar-cve package version. The three target notice archives and the source archive passed checksums, GitHub provenance and a repeat inspection of the toolchain records and upstream source and license materials described above. See the [v0.2.5 release](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.5) and [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/51947700425).
+
+## Public v0.2.6 follow-up
+
+The [v0.2.6 release](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.6) adds `terminal_size` 0.4.4 and makes previously locked `anstream` 1.0.1 and `unicode-width` 0.2.3 direct dependencies. The source archive includes both MIT and Apache-2.0 license texts and the upstream expressions for all three. The lockfile drops `walkdir`, `same-file` and `winapi-util`.
+
+Verified the source archive against the tagged lockfile and checked the vendored MPL source, webpki-roots license and supplementary WinAPI notices. The three toolchain archives retained the Rust and LLVM notices, plus musl and musl-dev notices and the linker map record on Linux. Windows MSVC still imports VCRUNTIME140.dll and Universal CRT libraries. Checksums and provenance passed on [fresh runners](https://github.com/dongsinhho/radar-cve/actions/runs/51953436948).

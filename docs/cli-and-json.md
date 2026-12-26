@@ -15,8 +15,8 @@ The current development release uses report schema version 1. The policy below a
 | Command | Behavior |
 | --- | --- |
 | `scan [PATH...]` | Scan selected project roots, or global locations when no path is given. |
-| `scan PATH... --root-only` (unreleased) | Inspect only direct files at each selected root. Requires explicit paths. Incompatible with `--all`, `--max-depth` and `--include-caches`. |
-| `scan --include-caches` (unreleased) | Include recognized package cache trees during recursive discovery. Explicit path exclusions still apply. |
+| `scan PATH... --root-only` | Inspect only direct files at each selected root. Requires explicit paths. Incompatible with `--all`, `--max-depth` and `--include-caches`. |
+| `scan --include-caches` | Include recognized package cache trees during recursive discovery. Explicit path exclusions still apply. |
 | `scan --all` | Scan eligible local filesystem roots and global locations. It conflicts with explicit paths. |
 | `scan --preview` | List eligible inputs without a vulnerability query. |
 | `scan --json` | Write one JSON report to stdout. Progress and diagnostics go to stderr. |
@@ -29,7 +29,7 @@ The current development release uses report schema version 1. The policy below a
 
 `scan` returns 0 for complete results without findings, 1 for complete results with findings, 2 for incomplete or failed results, and 3 for invalid arguments or configuration. Preview does not assess vulnerabilities. Unknown severity remains visible when a threshold is selected.
 
-## Terminal views (unreleased)
+## Terminal views
 
 The default view groups findings by ecosystem, package name and version. The summary covers all results, including rows outside the first page. Severity counts refer to findings. Each row shows the highest severity for that version and the number of matching advisories. Unknown severity remains visible in the counts even with a severity filter.
 
@@ -76,7 +76,7 @@ Consumers should ignore unknown object fields and should not depend on array ord
 
 An exhausted entry budget stops traversal of the affected root. Other roots are still scanned. A depth limit stops descent along the affected branch. Both record an error, set `status` to `"incomplete"` and return exit code `2` even when `findings` is empty.
 
-**Unreleased changes since v0.2.5**
+**Traversal in v0.2.6**
 
 Each root is scanned breadth first. Files in the current directory are checked before any child directory is opened. A lockfile does not end discovery because nested projects can have independent dependencies. Use `--root-only` for an intentionally nonrecursive scan. The optional schema v1 fields `root_only` (boolean) and `cache_dirs_pruned` (integer) record this scope and the number of recognized cache directories omitted. These scope choices alone do not mark the report incomplete.
 

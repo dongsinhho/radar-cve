@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Public releases only. Verify both the checksum and GitHub provenance.
-version="${RADAR_CVE_VERSION:-v0.2.5}"
+version="${RADAR_CVE_VERSION:-v0.2.6}"
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || { echo 'Invalid version' >&2; exit 3; }
 case "$(uname -m)" in x86_64) arch=x86_64;; aarch64|arm64) arch=aarch64;; *) echo 'Unsupported Linux architecture' >&2; exit 3;; esac
 for cmd in curl python3 sha256sum tar timeout; do command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 3; }; done

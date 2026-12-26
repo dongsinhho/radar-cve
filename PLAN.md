@@ -2,7 +2,7 @@
 
 **Stage: M4 release preparation · Targets: Windows and Linux · Language: Rust**
 
-This document records product decisions and the delivery history. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples in planning sections describe intended behavior; see the [README](README.md) for implemented functionality. Version v0.2.5 is the latest public release.
+This document records product decisions and the delivery history. [HANDOFF.md](HANDOFF.md) tracks current progress. Examples in planning sections describe intended behavior; see the [README](README.md) for implemented functionality. Version v0.2.6 is the latest public release.
 
 ## 1. Product decisions
 

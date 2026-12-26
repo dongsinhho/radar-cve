@@ -6,7 +6,7 @@ Scan once or schedule desktop alerts on Windows and Linux. Discovery runs locall
 
 ![Illustrative terminal scan showing four findings for a public lodash fixture](docs/media/scan-demo.gif)
 
-*Illustrative reconstruction from a scan of a public lodash fixture; output is shortened and advisory data can change.*
+*Illustrative reconstruction from a scan of a public lodash fixture; advisory data can change.*
 
 Try a local preview of the current directory (the helper verifies its downloaded binary first):
 
@@ -14,9 +14,9 @@ Try a local preview of the current directory (the helper verifies its downloaded
 curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . --preview
 ```
 
-For Windows, see the [PowerShell instructions](#run-a-downloaded-binary). Remove `--preview` to query OSV, which receives package names, ecosystems, versions and your IP address. Review the script before running downloaded code.
+For Windows, see the [PowerShell instructions](#run-a-downloaded-binary). Add `--details` to see all eligible inputs. For an interactive vulnerability scan, replace `--preview` with `-i`. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address. Review the script before running downloaded code.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.5` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.6` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Run a downloaded binary
 
@@ -25,21 +25,21 @@ Download the asset for your platform and `SHA256SUMS` from [GitHub Releases](htt
 Windows PowerShell (replace the filename with the downloaded asset):
 
 ```powershell
-.\radar-cve-v0.2.5-x86_64-pc-windows-msvc.exe scan --preview
-.\radar-cve-v0.2.5-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
+.\radar-cve-v0.2.6-x86_64-pc-windows-msvc.exe scan --preview
+.\radar-cve-v0.2.6-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
 ```
 
 Linux:
 
 ```sh
-chmod +x ./radar-cve-v0.2.5-x86_64-unknown-linux-musl
-./radar-cve-v0.2.5-x86_64-unknown-linux-musl scan --preview
-./radar-cve-v0.2.5-x86_64-unknown-linux-musl scan ./my-project
+chmod +x ./radar-cve-v0.2.6-x86_64-unknown-linux-musl
+./radar-cve-v0.2.6-x86_64-unknown-linux-musl scan --preview
+./radar-cve-v0.2.6-x86_64-unknown-linux-musl scan ./my-project
 ```
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.5`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.6`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
 
 For example, after installing the prerequisites, run one command on Linux:
 
@@ -70,7 +70,7 @@ cargo build --locked --release
 
 The executable is `target/release/radar-cve` on Linux and `target\release\radar-cve.exe` on Windows. Put it on your `PATH`, or use its full path in the examples below. PowerShell requires `./` or `.\` when running an executable in the current directory. For scheduled monitoring, keep the executable at a permanent path: the scheduler uses that path. You can also run commands from the checkout with `cargo run -- <command>`.
 
-Download public binaries from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.5). See the [release guide](docs/releases.md) for verification. Candidate releases include source and third-party license materials, with separate target-specific toolchain notice archives.
+Download public binaries from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.6). See the [release guide](docs/releases.md) for verification. Candidate releases include source and third-party license materials, with separate target-specific toolchain notice archives.
 
 ## Scan once
 
@@ -82,7 +82,7 @@ radar-cve scan ./my-project --preview    # a project or workspace
 radar-cve scan --all --preview           # eligible disks and global locations
 ```
 
-A preview does not query vulnerabilities. Remove `--preview` to query OSV:
+Remove `--preview` to run an online vulnerability scan.
 
 ```sh
 radar-cve scan
@@ -94,14 +94,15 @@ You can provide multiple project paths. Full-disk discovery is opt-in, can take 
 
 ### Scanning a large workspace
 
-With v0.2.5 and the current one-shot helpers, every file counts toward the 100,000-entry default. Run the command from your project directory or pass specific project paths. If you need to scan a home directory, exclude known caches that are outside your scope.
+Scan a project directory or pass several paths. For a large workspace, start with a local preview and check the selected scope.
 
 ```sh
 radar-cve scan ./api ./web --preview
-radar-cve scan . --preview --exclude-dir '**/go/pkg/mod' --exclude-dir '**/.cargo/registry' --exclude-dir '.cache'
+radar-cve scan ./api ./web --root-only --preview
+radar-cve scan . --preview --exclude-dir 'vendor'
 ```
 
-**Unreleased source builds** scan shallower directories first, omit [known package caches](docs/cli-and-json.md#incomplete-scans-and-traversal-limits) and still find nested projects. The default budget counts directories and relevant metadata separately from ordinary files. To check only files directly in the given folders, run `cargo run --locked -- scan ./api ./web --root-only --preview`. Use `--include-caches` with a recursive scan to include cached copies.
+Version v0.2.6 scans shallower directories first, omits [known package caches](docs/cli-and-json.md#incomplete-scans-and-traversal-limits) and still finds nested projects. The default budget counts directories and relevant metadata separately from ordinary files. To check only files directly in the given folders, use `--root-only`. Use `--include-caches` with a recursive scan to include cached copies.
 
 Useful options can be combined:
 
@@ -118,18 +119,18 @@ Skipped entries are summarized by reason. Add `--show-skipped` to print each ent
 
 Exit codes: **0** means no findings above the filter, **1** means findings were reported, **2** means incomplete coverage or skipped inputs (takes precedence over findings), and **3** means invalid arguments or configuration. Preview cannot determine vulnerability status.
 
-### Reading the terminal report (unreleased)
+### Reading the terminal report
 
-Source builds show up to five package versions, highest risk first. **SCAN INCOMPLETE** means there are gaps even if the table is empty. **Candidate** is an upgrade to verify. **Review** means no candidate was confirmed. A preview lists eligible inputs without checking vulnerabilities.
+The summary shows up to five package versions, highest risk first. **SCAN INCOMPLETE** means there are gaps even if the table is empty. **Candidate** is an upgrade to verify. **Review** means no candidate was confirmed. A preview lists eligible inputs without checking vulnerabilities.
 
 ```sh
-cargo run --locked -- scan ./my-project -i                  # browse one scan
-cargo run --locked -- scan ./my-project --preview --details # inspect every eligible input locally
+radar-cve scan ./my-project -i                  # browse one scan
+radar-cve scan ./my-project --preview --details # inspect every eligible input locally
 ```
 
 In `-i`, type `/lodash`, a CVE such as `/CVE-2021-23337`, or part of a path and press Enter. Enter a row number to see all advisories and source paths for that version. Use `n` and `p` for pages, `b` to go back from details, `/` to reset the search, `s` for skipped entries, `e` for errors and `q` to quit. Browsing uses the results already in memory.
 
-Use `--details` for complete text or `--json` for automation. See the [terminal guide](docs/cli-and-json.md#terminal-views-unreleased) for an example. The v0.2.5 download and one-shot helpers still use the earlier output.
+Use `--details` for complete text or `--json` for automation. See the [terminal guide](docs/cli-and-json.md#terminal-views) for an example.
 
 ## Schedule scans and alerts
 
