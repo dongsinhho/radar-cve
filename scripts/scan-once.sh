@@ -48,4 +48,22 @@ else
     exit "$code"
 fi
 chmod +x "$tmp/$file"
+# A pipe created by cmd.exe can be the input of the entire WSL session.
+# In that case /dev/tty opens but receives no keystrokes. A pipe created
+# inside WSL has a different input from its session leader.
+if [[ -n ${WSL_DISTRO_NAME:-} && -t 1 && -p /dev/stdin ]] &&
+    read -r _ _ _ _ _ session _ < /proc/self/stat &&
+    [[ /proc/$session/fd/0 -ef /dev/stdin ]]; then
+    for arg in "$@"; do
+        case "$arg" in
+            --) break ;;
+            -i|--interactive)
+                echo 'WSL received a Windows pipe instead of keyboard input. For interactive scans in CMD, run the pipeline inside WSL:' >&2
+                echo '  wsl.exe -e bash -c "curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . -i"' >&2
+                # Use the CLI's non-interactive fallback without rewriting arguments.
+                export TERM=dumb
+                break ;;
+        esac
+    done
+fi
 "$tmp/$file" scan "$@"

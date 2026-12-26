@@ -14,7 +14,7 @@ Try a local preview of the current directory (the helper verifies its downloaded
 curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . --preview
 ```
 
-For Windows, see the [PowerShell instructions](#run-a-downloaded-binary). Add `--details` to see all eligible inputs. Add `-i` to browse the preview, or replace `--preview` with `-i` to browse vulnerability findings. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address. Review the script before running downloaded code.
+Run this pipeline in a Linux or WSL shell. From Windows, see [Command Prompt with WSL](#command-prompt-with-wsl) or the [native Windows instructions](#run-a-downloaded-binary). Add `--details` to see all eligible inputs. Add `-i` to browse the preview, or replace `--preview` with `-i` to browse vulnerability findings. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address. Review the script before running downloaded code.
 
 **Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.7` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
@@ -52,6 +52,16 @@ Or in Windows PowerShell:
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.ps1))) .
 ```
+
+### Command Prompt with WSL
+
+For an interactive scan from Windows CMD, run the **entire pipeline inside WSL**. Keep the double quotes around both commands so WSL can receive keystrokes.
+
+```cmd
+wsl.exe -e bash -c "curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . -i"
+```
+
+This uses the Linux binary in the current directory's WSL mount. Add `--preview` before the closing quote for a local preview. For native Windows scanning, run the [Windows executable](#run-a-downloaded-binary) with `scan . -i`.
 
 ## Build from source
 

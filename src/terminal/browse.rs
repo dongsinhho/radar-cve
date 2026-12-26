@@ -26,7 +26,32 @@ pub(super) fn available() -> bool {
     io::stdin().is_terminal()
 }
 
-struct Screen;
+#[cfg(windows)]
+mod windows;
+
+struct Screen {
+    #[cfg(windows)]
+    _input: windows::ConsoleInput,
+}
+
+impl Screen {
+    fn enter() -> io::Result<Self> {
+        #[cfg(not(windows))]
+        terminal::enable_raw_mode()?;
+        let screen = Self {
+            #[cfg(windows)]
+            _input: windows::ConsoleInput::enter()?,
+        };
+        execute!(
+            io::stdout(),
+            EnterAlternateScreen,
+            Hide,
+            Clear(ClearType::All)
+        )?;
+        Ok(screen)
+    }
+}
+
 impl Drop for Screen {
     fn drop(&mut self) {
         let _ = execute!(
@@ -35,6 +60,7 @@ impl Drop for Screen {
             Show,
             LeaveAlternateScreen
         );
+        #[cfg(not(windows))]
         let _ = terminal::disable_raw_mode();
     }
 }
@@ -530,14 +556,7 @@ impl Frame {
 
 pub(super) fn run(report: &Report, rows: &[Row<'_>], minimum: Severity) -> io::Result<()> {
     let mut tree = Tree::new(report, rows);
-    terminal::enable_raw_mode()?;
-    let _screen = Screen;
-    execute!(
-        io::stdout(),
-        EnterAlternateScreen,
-        Hide,
-        Clear(ClearType::All)
-    )?;
+    let _screen = Screen::enter()?;
     let mut frame = Frame {
         width: 0,
         height: 0,

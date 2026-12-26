@@ -2,6 +2,20 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Unreleased CMD and WSL helper fix
+
+Reproduced the reported hang with the public v0.2.7 Linux binary when CMD piped Windows curl into the WSL Bash launcher. The WSL session inherited the pipe as stdin. Its controlling terminal could display the browser but received no keys. The [CMD command](README.md#command-prompt-with-wsl) moves the entire pipeline inside WSL and works with the existing public release.
+
+The local helper detects a WSL session sharing its input pipe with the script and falls back to a summary with a retry command. In CMD, tested both invocation styles against the same public lodash fixture. The corrected pipeline supported expansion, live search, details and Ctrl+C. The original invocation returned the full scan status and summary with the patched helper. Added a pseudo-terminal regression check to the one-shot workflow. Next, verify the public script after the helper is pushed.
+
+## Separate unreleased native Windows console fix
+
+Reproduced a separate keyboard failure with the public v0.2.7 MSVC executable in an isolated `cmd.exe` console with virtual terminal input enabled. Enter failed to expand a file and Down added `[B` to search. Default native input worked.
+
+The Windows browser now requests native key and resize events, disables QuickEdit during browsing and restores the previous input mode on exit. The new `tests/windows_console.py` reproduces the failure on v0.2.7 and passes with the patched Windows GNU build in both input modes. It checks expansion, selection, search, details, Esc, Ctrl+C and input mode restoration. Added it to Windows CI and release builds.
+
+Formatting, Clippy on both targets, 54 Linux and 50 Windows standard tests passed. Also checked interactive input in CMD, PowerShell and WSL and a live public lodash scan in CMD. Next, run the new test against the patched MSVC build in CI before the next release. The public helpers still download v0.2.7.
+
 ## Public release v0.2.7
 
 [v0.2.7](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.7) is public and marked latest. The annotated tag points to `1451210`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51961063645) and [fresh-runner tests](https://github.com/dongsinhho/radar-cve/actions/runs/51961575524) passed on Windows x64 MSVC and Linux x64 and ARM64 musl. All seven payloads passed SHA-256 and GitHub provenance checks against the tagged revision. See the [license review](docs/license-review.md#public-v027-follow-up).

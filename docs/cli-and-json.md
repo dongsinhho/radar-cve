@@ -61,6 +61,8 @@ Default output never waits for input. Interactive mode needs a terminal and fall
 
 ### Interactive tree and progress
 
+In [Windows CMD with WSL](../README.md#command-prompt-with-wsl), put the pipe inside the quoted `bash -c` command. A pipe created by CMD can leave WSL with a visible terminal that receives no keystrokes. The current one-shot helper detects this case and shows the summary with a retry command. Older helpers can leave the browser waiting for input.
+
 Run `radar-cve scan . -i` to group affected packages by source file. Add `--preview` to browse all eligible inputs locally. Shared package versions appear under each relevant source. The summary and search results count each package version once.
 
 | Action | Keys |

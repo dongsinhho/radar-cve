@@ -69,6 +69,9 @@ jobs:
       - name: Build Windows
         if: runner.os == 'Windows'
         run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Exercise release keyboard navigation in cmd.exe
+        if: runner.os == 'Windows'
+        run: python tests/windows_console.py target/${{ matrix.target }}/release/radar-cve.exe
       - name: Package binary
         shell: bash
         env:

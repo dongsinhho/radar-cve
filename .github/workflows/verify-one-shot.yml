@@ -23,7 +23,14 @@ jobs:
           for tool in bash curl python3 sha256sum tar gzip timeout uname mktemp rm grep awk chmod; do
             ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"
           done
-          PATH="$RUNNER_TEMP/tools" bash scripts/scan-once.sh "$RUNNER_TEMP/demo" --preview
+          # Model a Windows pipe feeding the WSL session leader. The output
+          # is a terminal, but no keystrokes can reach its controlling tty.
+          export SHELL=/bin/bash
+          WSL_DISTRO_NAME=test timeout 180 script -qec \
+            'PATH="$RUNNER_TEMP/tools" exec bash -s -- "$RUNNER_TEMP/demo" --preview -i < <(/bin/cat scripts/scan-once.sh)' \
+            /dev/null </dev/null | tee "$RUNNER_TEMP/summary.txt"
+          grep -F 'wsl.exe -e bash -c' "$RUNNER_TEMP/summary.txt"
+          grep -F '1 eligible package' "$RUNNER_TEMP/summary.txt"
           printf '#!/bin/sh\nexit 1\n' > "$RUNNER_TEMP/tools/gh"
           chmod +x "$RUNNER_TEMP/tools/gh"
           PATH="$RUNNER_TEMP/tools" bash scripts/scan-once.sh "$RUNNER_TEMP/demo" --preview
