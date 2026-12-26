@@ -10,6 +10,7 @@ pub struct Key {
 
 #[derive(Default, Serialize)]
 pub struct Inventory {
+    pub cache_dirs_pruned: usize,
     pub packages: BTreeMap<Key, Vec<String>>,
     pub skipped: Vec<String>,
     pub errors: Vec<String>,

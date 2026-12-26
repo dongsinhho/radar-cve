@@ -2,6 +2,22 @@
 
 **Current phase:** 0.x maintenance. M0?M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Unreleased terminal views (2026-12-26)
+
+The local working tree includes both the traversal changes below and a new [terminal summary and browser](docs/cli-and-json.md#terminal-views-unreleased). The default shows up to five package versions ordered by highest severity, full counts, up to two example errors and two common skip reasons. `scan -i` searches and pages the current in-memory report. `--details` prints unabridged package and diagnostic information. JSON, scan exit codes and scheduled report behavior are independent of terminal formatting.
+
+Formatting and Clippy passed on WSL, including Windows GNU Clippy. Ran 51 standard Linux tests, the live OSV test and 47 standard tests with Windows GNU executables on Windows. The two ignored Windows tests were not run. Verified a live synthetic lodash scan and Linux pseudo-terminal interactions at 40 and 80 columns, including piped input, search, details and NO_COLOR. A native Windows PowerShell terminal preview passed search, row selection, source inspection, back and quit. The large fixture checks bounded output and complete JSON with 100 eligible packages, 100 skipped entries and eight errors.
+
+The public helper pins and release remain at v0.2.5. For the next release verify the native MSVC artifact, update the demo and regenerate notices. The new terminal_size dependency includes MIT and Apache-2.0 texts. anstream and unicode-width were already locked and are now direct dependencies.
+
+## Unreleased traversal improvements (2026-12-26)
+
+The local source now scans each root breadth first, prunes known package cache paths by default and retains nested projects. The automatic budget covers 100,000 directories and matching metadata files plus a separate ceiling of 5,000,000 entries per root. Explicit `--max-entries` still counts every non-excluded entry. The queue limits pending path bytes to 64 MiB. See the [CLI contract](docs/cli-and-json.md#incomplete-scans-and-traversal-limits) for `--root-only`, `--include-caches`, optional JSON fields and scope boundaries. Linked roots are rejected. The walker uses the standard library and removes the walkdir dependency.
+
+Verified with Rust formatting, Linux and Windows GNU Clippy, 45 offline tests and the live public OSV fixture on WSL, 41 standard Windows tests and a Windows junction smoke test. The two ignored Windows tests were not run. On two synthetic WSL trees with four projects and 110,000 ordinary or cached files, the v0.2.5 source build hit the default entry limit. The updated build found all four projects with no traversal errors. The direct-only scan found just the one top-level project. Checked the old-binary exclusion workaround against synthetic caches.
+
+Next action is to review the changes before tagging a new release. The published v0.2.5 binary and one-shot helpers still use the old walker. Verify release artifacts on native targets and refresh the dependency notices with the updated lockfile at release time.
+
 ## Public release v0.2.5
 
 [v0.2.5](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.5) is public and marked latest. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51947165285) and [fresh-runner artifact verification](https://github.com/dongsinhho/radar-cve/actions/runs/51947700425) passed for Windows x86-64 and Linux x86-64/ARM64. Verified all seven payloads against SHA256SUMS, checked GitHub provenance and the signed workflow revision, inspected the source/notice archives, and ran preview, Poetry, traversal and scheduler tests. A Windows artifact also completed a live OSV scan of a synthetic lodash fixture.

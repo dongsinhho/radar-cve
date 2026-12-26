@@ -1,6 +1,6 @@
 [package]
 name = "radar-cve"
-version = "0.2.5"
+version = "0.2.6"
 edition = "2024"
 license = "MIT"
 description = "Dependency vulnerability scanner for developer machines"
@@ -10,10 +10,12 @@ keywords = ["security", "vulnerability", "dependencies", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
+anstream = "1"
+terminal_size = "0.4"
+unicode-width = "0.2"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-walkdir = "2"
 globset = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 toml = "0.8"

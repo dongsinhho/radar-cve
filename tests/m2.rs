@@ -153,6 +153,7 @@ fn broad_scan_reports_budget_and_can_prune_an_explicit_exclusion() {
     let (code, limited) = run(&[]);
     assert_eq!(code, Some(2));
     assert_eq!(limited["status"], "incomplete");
+    assert_eq!(limited["inventory"][0]["package"]["name"], "demo");
     assert_eq!(
         limited["errors"],
         serde_json::json!([format!(
@@ -164,6 +165,129 @@ fn broad_scan_reports_budget_and_can_prune_an_explicit_exclusion() {
     assert_eq!(code, Some(0));
     assert_eq!(pruned["status"], "preview");
     assert_eq!(pruned["inventory"][0]["package"]["name"], "demo");
+}
+
+fn preview(root: &std::path::Path, args: &[&str], code: i32) -> serde_json::Value {
+    let output = Command::new(executable())
+        .arg("scan")
+        .arg(root)
+        .args(["--preview", "--json", "--include-unknown-source"])
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(code), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn breadth_first_scan_reaches_siblings_before_large_grandchildren() {
+    let root = tempfile::tempdir().unwrap();
+    for project in ["api", "web"] {
+        let dir = root.path().join(project);
+        fs::create_dir_all(dir.join("generated")).unwrap();
+        fs::write(dir.join("requirements.txt"), format!("{project}==1.0")).unwrap();
+        for i in 0..8 {
+            fs::write(dir.join("generated").join(i.to_string()), "").unwrap();
+        }
+    }
+    // Root, two project directories, two pins and two generated directories.
+    let report = preview(root.path(), &["--max-entries", "7"], 2);
+    assert_eq!(report["status"], "incomplete");
+    assert_eq!(report["inventory"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn cache_pruning_is_specific_visible_and_reversible() {
+    let root = tempfile::tempdir().unwrap();
+    let caches = [
+        "go/pkg/mod",
+        ".cargo/registry",
+        ".cache/pip",
+        ".npm/_cacache",
+    ];
+    let projects = [
+        "registry",
+        ".cache/project",
+        "pkg/mod",
+        ".venv",
+        "src/cache",
+    ];
+    for (i, path) in caches.iter().chain(&projects).enumerate() {
+        let dir = root.path().join(path);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("requirements.txt"), format!("demo-{i}==1.0")).unwrap();
+    }
+    let report = preview(root.path(), &[], 0);
+    assert_eq!(report["cache_dirs_pruned"], caches.len());
+    assert_eq!(
+        report["inventory"].as_array().unwrap().len(),
+        projects.len()
+    );
+    assert!(report["inventory"].as_array().unwrap().iter().all(|item| {
+        matches!(
+            item["package"]["name"].as_str(),
+            Some("demo-4" | "demo-5" | "demo-6" | "demo-7" | "demo-8")
+        )
+    }));
+    let expanded = preview(root.path(), &["--include-caches"], 0);
+    assert_eq!(expanded["cache_dirs_pruned"], 0);
+    assert_eq!(
+        expanded["inventory"].as_array().unwrap().len(),
+        projects.len() + caches.len()
+    );
+    let explicit = preview(&root.path().join(caches[0]), &[], 0);
+    assert_eq!(explicit["inventory"][0]["package"]["name"], "demo-0");
+}
+
+#[test]
+fn root_only_limits_scope_without_hiding_nested_projects_by_default() {
+    let root = tempfile::tempdir().unwrap();
+    let child = root.path().join("services/api");
+    fs::create_dir_all(&child).unwrap();
+    fs::write(root.path().join("requirements.txt"), "outer==1.0").unwrap();
+    fs::write(child.join("requirements.txt"), "inner==1.0").unwrap();
+    let recursive = preview(root.path(), &[], 0);
+    assert_eq!(recursive["root_only"], false);
+    assert_eq!(recursive["inventory"].as_array().unwrap().len(), 2);
+    let shallow = preview(root.path(), &["--root-only"], 0);
+    assert_eq!(shallow["root_only"], true);
+    assert_eq!(shallow["inventory"].as_array().unwrap().len(), 1);
+    assert_eq!(shallow["inventory"][0]["package"]["name"], "outer");
+    assert_eq!(shallow["status"], "preview");
+    let both = preview(root.path(), &["--root-only", child.to_str().unwrap()], 0);
+    assert_eq!(both["inventory"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn root_only_requires_explicit_paths_and_rejects_recursive_options() {
+    for args in [
+        vec![],
+        vec!["--all"],
+        vec![".", "--max-depth", "2"],
+        vec![".", "--include-caches"],
+    ] {
+        let output = Command::new(executable())
+            .args(["scan", "--preview", "--root-only"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(3));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn linked_root_does_not_mask_a_later_explicit_project() {
+    let root = tempfile::tempdir().unwrap();
+    let project = root.path().join("project");
+    let link = root.path().join("link");
+    fs::create_dir(&project).unwrap();
+    fs::write(project.join("requirements.txt"), "real==1.0").unwrap();
+    std::os::unix::fs::symlink(&project, &link).unwrap();
+    let alone = preview(&link, &[], 2);
+    assert!(alone["inventory"].as_array().unwrap().is_empty());
+    let both = preview(&link, &[project.to_str().unwrap()], 2);
+    assert_eq!(both["inventory"][0]["package"]["name"], "real");
 }
 
 #[test]

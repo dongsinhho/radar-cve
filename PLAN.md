@@ -84,7 +84,7 @@ The same package at the same version in ten projects produces one lookup and ten
 
 1. Locate supported user-level install roots or explicit project roots. Enumerate fixed local volumes only for `--all`. Avoid pseudo-filesystems, network mounts and removable media by default.
 2. Apply path exclusions before traversal. Skip VCS internals and avoid following symlinks, junctions and reparse points by default. Deduplicate overlapping roots.
-3. Use bounded traversal and file size limits. Record inaccessible roots, malformed metadata, limits reached and permission failures. Never escalate privileges.
+3. Use breadth-first traversal with separate limits for directory and metadata work, total entries, queued paths and depth. Keep explicit `--max-entries` as an all-entry limit. Support direct files only with `--root-only` for selected roots. Report omitted package caches and allow `--include-caches`. Keep nested projects discoverable by default. Record inaccessible roots, malformed metadata, limits reached and permission failures. Never escalate privileges.
 4. Prefer resolved lockfiles and installed metadata. Track installed, locked, declared and cached evidence separately. Omit caches by default. A constraint alone cannot establish the installed version.
 5. Treat project files as untrusted data. Never evaluate scripts, launch MCP servers, run project hooks, load project plugins or resolve dependencies by installing them. Prefer static metadata. Review any proposed manager subprocess for working-directory, PATH and plugin risks.
 
@@ -131,7 +131,7 @@ Use [OSV batch queries](https://google.github.io/osv.dev/post-v1-querybatch/) fo
 
 ### Reports
 
-Terminal output should answer which package, version, project, advisory, severity and potential fix matter. Include coverage counts and remediation limitations. Escape untrusted terminal sequences. Sort deterministically by severity, package and advisory. Keep progress on stderr and versioned JSON on stdout. Offer path redaction for shareable reports. Notifications should omit private paths and show a short summary plus a way to inspect results.
+Terminal output should answer which package, version, project, advisory, severity and potential fix matter. Show a bounded summary grouped by ecosystem, name and version with highest severity first. Keep coverage gaps and remediation limitations visible. Provide full text with `--details` and opt-in search and paging with `--interactive` using the same in-memory report. Escape untrusted terminal sequences. Keep progress on stderr and complete versioned JSON on stdout. Path redaction for shareable reports remains a future goal. Notifications should omit private paths and show a short summary plus a way to inspect results.
 
 ### Installation and lifecycle
 

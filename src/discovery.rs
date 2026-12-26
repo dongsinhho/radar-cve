@@ -6,7 +6,8 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
-use walkdir::WalkDir;
+mod walk;
+pub use walk::{Traversal, projects_bounded};
 
 const LIMIT: u64 = 32 * 1024 * 1024;
 pub(crate) fn read(path: &Path) -> Result<String, String> {
@@ -227,32 +228,32 @@ fn installed_metadata(path: &Path, out: &mut Inventory) -> Result<(), String> {
     };
     Ok(())
 }
-fn process(
-    path: &Path,
-    out: &mut Inventory,
-    only: &[&str],
-    seen_files: &mut std::collections::BTreeSet<PathBuf>,
-) {
-    let file = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+fn is_input(dir: &Path, file: &str, only: &[&str]) -> bool {
     let ecosystem = match file {
         "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock" | "bun.lock" | "bun.lockb" => "npm",
-        "requirements.txt" | "METADATA" | "uv.lock" | "poetry.lock" => "PyPI",
+        "requirements.txt" | "uv.lock" | "poetry.lock" => "PyPI",
+        "METADATA"
+            if dir
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().ends_with(".dist-info")) =>
+        {
+            "PyPI"
+        }
         "Cargo.lock" => "crates.io",
         "go.mod" => "Go",
         ".mcp.json" | "mcp.json" | "claude_desktop_config.json" => "MCP",
-        "config.toml"
-            if path
-                .parent()
-                .and_then(|p| p.file_name())
-                .is_some_and(|n| n == ".codex") =>
-        {
-            "MCP"
-        }
-        _ => return,
+        "config.toml" if dir.file_name().is_some_and(|n| n == ".codex") => "MCP",
+        _ => return false,
     };
-    if !only.is_empty() && !only.contains(&ecosystem) {
-        return;
-    }
+    only.is_empty() || only.contains(&ecosystem)
+}
+
+fn process(
+    path: &Path,
+    file: &str,
+    out: &mut Inventory,
+    seen_files: &mut std::collections::BTreeSet<PathBuf>,
+) {
     let key = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     if !seen_files.insert(key) {
         return;
@@ -268,114 +269,17 @@ fn process(
         "requirements.txt" => requirements(path, out),
         "Cargo.lock" => cargo(path, out),
         "go.mod" => go(path, out),
-        ".mcp.json" | "mcp.json" | "claude_desktop_config.json" => {
+        ".mcp.json" | "mcp.json" | "claude_desktop_config.json" | "config.toml" => {
             crate::mcp::read_config(path, out)
         }
-        "config.toml" if ecosystem == "MCP" => crate::mcp::read_config(path, out),
-        "METADATA"
-            if path
-                .parent()
-                .and_then(|p| p.file_name())
-                .is_some_and(|n| n.to_string_lossy().ends_with(".dist-info")) =>
-        {
-            installed_metadata(path, out)
-        }
+        "METADATA" => installed_metadata(path, out),
         _ => return,
     };
     if let Err(e) = result {
         out.errors.push(format!("{}: {e}", path.display()));
     }
 }
-pub fn projects(roots: &[PathBuf], out: &mut Inventory, exclude: &globset::GlobSet, only: &[&str]) {
-    projects_bounded(roots, out, exclude, only, 100_000, 32, false);
-}
 
-pub fn projects_bounded(
-    roots: &[PathBuf],
-    out: &mut Inventory,
-    exclude: &globset::GlobSet,
-    only: &[&str],
-    max_entries: usize,
-    max_depth: usize,
-    full_disk: bool,
-) {
-    let mut seen_roots = std::collections::BTreeSet::new();
-    let mut seen_files = std::collections::BTreeSet::new();
-    for root in roots {
-        if exclude.is_match(root) || root.file_name().is_some_and(|n| exclude.is_match(n)) {
-            continue;
-        }
-        if !root.is_dir() {
-            out.errors
-                .push(format!("Not a directory: {}", root.display()));
-            continue;
-        }
-        let canonical = match root.canonicalize() {
-            Ok(path) => path,
-            Err(e) => {
-                out.errors.push(format!("{}: {e}", root.display()));
-                continue;
-            }
-        };
-        if !seen_roots.insert(canonical) {
-            continue;
-        }
-        let mut visited = 0usize;
-        let mut depth_reported = false;
-        for entry in WalkDir::new(root)
-            .follow_links(false)
-            .same_file_system(true)
-            .max_depth(max_depth.saturating_add(1))
-            .into_iter()
-            .filter_entry(|e| {
-                e.depth() == 0
-                    || (!exclude.is_match(e.path())
-                        && !exclude.is_match(e.file_name())
-                        && !(full_disk
-                            && e.depth() == 1
-                            && matches!(
-                                e.file_name().to_str(),
-                                Some(
-                                    "proc"
-                                        | "sys"
-                                        | "dev"
-                                        | "run"
-                                        | "$Recycle.Bin"
-                                        | "System Volume Information"
-                                )
-                            ))
-                        && (!e.file_type().is_dir()
-                            || !matches!(
-                                e.file_name().to_str(),
-                                Some("node_modules" | ".git" | "target")
-                            )))
-            })
-        {
-            visited += 1;
-            if visited > max_entries {
-                out.errors.push(format!(
-                    "{}: traversal entry limit reached (budget: {max_entries} entries per root)",
-                    root.display()
-                ));
-                break;
-            }
-            match entry {
-                Ok(e) if e.depth() > max_depth => {
-                    if !depth_reported {
-                        out.errors
-                            .push(format!("{}: traversal depth limit reached (budget: {max_depth} levels below root)", root.display()));
-                        depth_reported = true;
-                    }
-                }
-                Ok(e) if e.file_type().is_file() => {
-                    process(e.path(), out, only, &mut seen_files);
-                }
-                Err(e) => out.errors.push(e.to_string()),
-                _ => (),
-            }
-        }
-    }
-}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -388,6 +292,9 @@ mod tests {
 #[cfg(test)]
 mod scanner_tests {
     use super::*;
+    fn projects(roots: &[PathBuf], out: &mut Inventory, exclude: &globset::GlobSet, only: &[&str]) {
+        projects_bounded(roots, out, exclude, only, Traversal::default());
+    }
     #[test]
     fn overlapping_roots_and_exclusions_do_not_repeat_observations() {
         let base = std::env::temp_dir().join(format!("radar-overlap-{}", std::process::id()));
@@ -409,9 +316,10 @@ mod scanner_tests {
             &mut limited,
             &globset::GlobSet::empty(),
             &[],
-            1,
-            32,
-            false,
+            Traversal {
+                max_entries: Some(1),
+                ..Traversal::default()
+            },
         );
         assert!(!limited.errors.is_empty());
         std::fs::remove_dir_all(base).unwrap();

@@ -12,6 +12,7 @@ mod mcp;
 mod model;
 mod monitor;
 mod osv;
+mod terminal;
 mod volumes;
 
 #[derive(Parser)]
@@ -54,18 +55,23 @@ enum Command {
         /// Maximum traversal depth per root.
         #[arg(long, default_value_t = 32, value_parser = clap::value_parser!(u16).range(1..=256))]
         max_depth: u16,
-        /// Maximum entries visited per root.
-        #[arg(long, default_value_t = 100_000, value_parser = clap::value_parser!(u32).range(1..=5_000_000))]
-        max_entries: u32,
+        /// Override automatic limits with a strict per-root entry count (1 to 5000000).
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..=5_000_000))]
+        max_entries: Option<u32>,
+        /// Inspect only files directly inside the supplied project directories.
+        #[arg(long, requires = "paths", conflicts_with_all = ["all", "max_depth", "include_caches"])]
+        root_only: bool,
+        /// Descend into known package caches during directory traversal.
+        #[arg(long)]
+        include_caches: bool,
         /// List inventory without making any requests.
         #[arg(long)]
         preview: bool,
         /// Output JSON.
         #[arg(long)]
         json: bool,
-        /// Show individual skipped entries after the summary.
-        #[arg(long)]
-        show_skipped: bool,
+        #[command(flatten)]
+        display: terminal::Options,
         /// Comma-separated ecosystems: npm,pip,go,cargo,mcp.
         #[arg(long, value_delimiter = ',')]
         only: Vec<Ecosystem>,
@@ -146,11 +152,13 @@ struct Report {
     timestamp_unix: u64,
     scope: String,
     scan_roots: Vec<String>,
+    root_only: bool,
     preview: bool,
     status: String,
     inventory: Vec<Item>,
     findings: Vec<Finding>,
     excluded: usize,
+    cache_dirs_pruned: usize,
     skipped: Vec<String>,
     errors: Vec<String>,
 }
@@ -455,10 +463,8 @@ fn analyze(
 }
 struct ScopeOptions {
     paths: Vec<PathBuf>,
-    all: bool,
-    max_depth: u16,
-    max_entries: u32,
-    show_skipped: bool,
+    traversal: discovery::Traversal,
+    display: terminal::Options,
 }
 fn run(
     options: ScopeOptions,
@@ -469,7 +475,7 @@ fn run(
     include_unknown_source: bool,
     minimum: Severity,
 ) -> u8 {
-    let scope = if options.all {
+    let scope = if options.traversal.full_disk {
         "all"
     } else if options.paths.is_empty() {
         "global"
@@ -497,16 +503,13 @@ fn run(
             return 3;
         }
     };
+    let ecosystems: Vec<_> = only.iter().map(|e| e.name()).collect();
     if options.paths.is_empty() {
-        global::collect(
-            &mut inv,
-            &dirs,
-            &only.iter().map(|e| e.name()).collect::<Vec<_>>(),
-        );
+        global::collect(&mut inv, &dirs, &ecosystems, options.traversal);
         if only.is_empty() || only.iter().any(|e| e.name() == "MCP") {
             mcp::global(&mut inv, &dirs);
         }
-        if options.all {
+        if options.traversal.full_disk {
             match volumes::local_roots() {
                 Ok(roots) => {
                     scan_roots = roots.iter().map(|p| p.display().to_string()).collect();
@@ -514,10 +517,8 @@ fn run(
                         &roots,
                         &mut inv,
                         &dirs,
-                        &only.iter().map(|e| e.name()).collect::<Vec<_>>(),
-                        options.max_entries as usize,
-                        options.max_depth as usize,
-                        true,
+                        &ecosystems,
+                        options.traversal,
                     )
                 }
                 Err(error) => inv.errors.push(error),
@@ -528,19 +529,15 @@ fn run(
             &options.paths,
             &mut inv,
             &dirs,
-            &only.iter().map(|e| e.name()).collect::<Vec<_>>(),
-            options.max_entries as usize,
-            options.max_depth as usize,
-            false,
+            &ecosystems,
+            options.traversal,
         );
     }
     let excluded = filter_inventory(&mut inv, &only, &filter, include_unknown_source);
     let keys: Vec<_> = inv.packages.keys().cloned().collect();
     let mut findings = Vec::new();
     if !preview && !keys.is_empty() {
-        eprintln!(
-            "Querying api.osv.dev with package names, ecosystems and versions. IP address is visible to the provider."
-        );
+        eprintln!("OSV receives package names, ecosystems, versions and your IP.");
         match osv::Provider::new() {
             Err(e) => inv.errors.push(e),
             Ok(provider) => {
@@ -573,6 +570,7 @@ fn run(
             .unwrap_or(0),
         scope,
         scan_roots,
+        root_only: options.traversal.root_only,
         preview,
         status,
         inventory: inv
@@ -586,6 +584,7 @@ fn run(
             .collect(),
         findings,
         excluded,
+        cache_dirs_pruned: inv.cache_dirs_pruned,
         skipped: inv.skipped,
         errors: inv.errors,
     };
@@ -594,112 +593,11 @@ fn run(
             "{}",
             serde_json::to_string_pretty(&report).expect("serializable report")
         );
-    } else {
-        println!(
-            "radar-cve | {}",
-            if preview {
-                "Inventory preview"
-            } else {
-                "Vulnerability scan"
-            }
-        );
-        println!(
-            "Status: {} | Packages: {} | Findings: {} | Excluded: {} | Skipped: {} | Errors: {}\n",
-            report.status,
-            report.inventory.len(),
-            report.findings.len(),
-            report.excluded,
-            report.skipped.len(),
-            report.errors.len()
-        );
-        if report.scope == "all" {
-            for root in &report.scan_roots {
-                println!("Scan root: {}", root.escape_default());
-            }
-        }
-        for item in &report.inventory {
-            if preview {
-                println!(
-                    "{} {} {} [{}]",
-                    item.package.ecosystem.escape_default(),
-                    item.package.name.escape_default(),
-                    item.package.version.escape_default(),
-                    item.origins.len()
-                );
-            }
-        }
-        for (index, f) in report.findings.iter().enumerate() {
-            println!(
-                "{}. [{}] {} {} ({})",
-                index + 1,
-                f.severity.escape_default(),
-                f.package.name.escape_default(),
-                f.package.version.escape_default(),
-                f.package.ecosystem.escape_default()
-            );
-            println!("  Advisory: {}", f.advisory.escape_default());
-            if !f.fix_boundaries.is_empty() {
-                println!(
-                    "  Fixed boundaries: {}",
-                    f.fix_boundaries.join(", ").escape_default()
-                );
-            }
-            if !f.aliases.is_empty() {
-                println!("  Aliases: {}", f.aliases.join(", ").escape_default());
-            }
-            println!("  Evidence: {}", f.evidence.join(", ").escape_default());
-            println!(
-                "  https://osv.dev/vulnerability/{}",
-                f.advisory.escape_default()
-            );
-            for p in &f.origins {
-                println!("  {}", p.escape_default());
-            }
-            if let Some(version) = &f.suggested_version {
-                println!("  Potential upgrade: {}", version.escape_default());
-            } else {
-                println!("  No confirmed upgrade candidate");
-            }
-            println!("  {}\n", f.note.escape_default());
-        }
-        if !report.skipped.is_empty() {
-            let mut groups = BTreeMap::<&str, usize>::new();
-            for s in &report.skipped {
-                let reason = s
-                    .rsplit_once(": ")
-                    .map_or("Other skipped entries", |(_, reason)| reason);
-                *groups.entry(reason).or_default() += 1;
-            }
-            eprintln!("Skipped entries by reason:");
-            for (reason, count) in groups {
-                eprintln!("  {count} x {}", reason.escape_default());
-            }
-            if options.show_skipped {
-                for s in &report.skipped {
-                    eprintln!("  {}", s.escape_default());
-                }
-            } else {
-                eprintln!("  Run again with --show-skipped for individual entries, or use --json.");
-            }
-        }
-        for e in &report.errors {
-            eprintln!("Error: {}", e.escape_default());
-            if e.contains("traversal entry limit reached") {
-                eprintln!(
-                    "  Scan incomplete. Narrow the path or use --max-entries (up to 5000000); --exclude-dir can reduce traversal."
-                );
-            } else if e.contains("traversal depth limit reached") {
-                eprintln!(
-                    "  Scan incomplete. Start closer to the project or increase --max-depth."
-                );
-            }
-        }
-        if report.inventory.is_empty() {
-            println!("No eligible packages found");
-        }
-        if preview {
-            println!("Preview only. No vulnerability lookup performed.");
-        }
+    } else if let Err(error) = terminal::print(&report, minimum, options.display)
+        && error.kind() != std::io::ErrorKind::BrokenPipe
+    {
+        eprintln!("Cannot write terminal report: {error}");
+        return 2;
     }
     if !report.errors.is_empty() || !report.skipped.is_empty() {
         2
@@ -732,9 +630,11 @@ fn main() -> ExitCode {
             all,
             max_depth,
             max_entries,
+            root_only,
+            include_caches,
             preview,
             json,
-            show_skipped,
+            display,
             only,
             exclude_package,
             exclude_dir,
@@ -743,10 +643,14 @@ fn main() -> ExitCode {
         } => ExitCode::from(run(
             ScopeOptions {
                 paths,
-                all,
-                max_depth,
-                max_entries,
-                show_skipped,
+                traversal: discovery::Traversal {
+                    max_entries: max_entries.map(|n| n as usize),
+                    max_depth: max_depth.into(),
+                    full_disk: all,
+                    root_only,
+                    include_caches,
+                },
+                display,
             },
             preview,
             json,

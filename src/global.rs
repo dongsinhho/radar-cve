@@ -170,7 +170,14 @@ fn npm_dir(root: &Path, out: &mut Inventory, exclude: &globset::GlobSet) {
         }
     }
 }
-pub fn collect(out: &mut Inventory, exclude: &globset::GlobSet, only: &[&str]) {
+pub fn collect(
+    out: &mut Inventory,
+    exclude: &globset::GlobSet,
+    only: &[&str],
+    mut traversal: crate::discovery::Traversal,
+) {
+    // Python search roots are not volume roots, even under --all.
+    traversal.full_disk = false;
     let enabled = |name| only.is_empty() || only.contains(&name);
     let home =
         std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
@@ -236,7 +243,7 @@ pub fn collect(out: &mut Inventory, exclude: &globset::GlobSet, only: &[&str]) {
             home.join(".local/lib")
         };
         if enabled("PyPI") && python.is_dir() {
-            crate::discovery::projects(&[python], out, exclude, &["PyPI"]);
+            crate::discovery::projects_bounded(&[python], out, exclude, &["PyPI"], traversal);
         }
         let mut python_roots = std::collections::BTreeSet::new();
         let uv_root = std::env::var_os("UV_TOOL_DIR")
@@ -279,7 +286,7 @@ pub fn collect(out: &mut Inventory, exclude: &globset::GlobSet, only: &[&str]) {
         }
         for root in python_roots {
             if enabled("PyPI") && root.is_dir() {
-                crate::discovery::projects(&[root], out, exclude, &["PyPI"]);
+                crate::discovery::projects_bounded(&[root], out, exclude, &["PyPI"], traversal);
             }
         }
         let go_bin = std::env::var_os("GOBIN")

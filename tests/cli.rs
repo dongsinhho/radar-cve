@@ -9,6 +9,87 @@ fn executable() -> String {
     }
 }
 
+#[test]
+fn large_preview_fits_a_summary_with_full_details_available() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut packages = serde_json::Map::new();
+    for i in 0..100 {
+        for (name, url) in [
+            ("demo", "https://registry.npmjs.org/demo"),
+            ("private", "file:../local"),
+        ] {
+            packages.insert(
+                format!("node_modules/{name}-{i:03}"),
+                serde_json::json!({"version":"1.0.0","resolved":url}),
+            );
+        }
+    }
+    fs::write(
+        dir.path().join("package-lock.json"),
+        serde_json::json!({"lockfileVersion":3,"packages":packages}).to_string(),
+    )
+    .unwrap();
+    for i in 0..8 {
+        let project = dir.path().join(format!("bad-{i}"));
+        fs::create_dir(&project).unwrap();
+        fs::write(project.join("Cargo.lock"), "invalid").unwrap();
+    }
+    let run = |args: &[&str]| {
+        let output = Command::new(executable())
+            .arg("scan")
+            .arg(dir.path())
+            .arg("--preview")
+            .args(args)
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        (
+            String::from_utf8(output.stdout).unwrap(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    let (out, err) = run(&[]);
+    assert!(out.contains("PREVIEW INCOMPLETE") && out.contains("100 eligible packages"));
+    assert!(out.contains("more package versions") && !out.contains("demo-099"));
+    assert!(out.contains("100 skipped") && out.contains("8 errors"));
+    assert!(
+        err.contains("100 x npm non-public or unknown source") && err.contains("6 more errors")
+    );
+    assert_eq!(err.matches("Error: ").count(), 2);
+    assert!(out.lines().count() + err.lines().count() <= 22);
+    assert!(!out.contains('\x1b') && !err.contains('\x1b'));
+    let (out, err) = run(&["--details"]);
+    assert!(out.contains("demo-099") && out.contains("package-lock.json"));
+    assert!(err.contains("private-099") && err.contains("bad-7"));
+    let (out, err) = run(&["-i"]);
+    assert!(out.contains("PREVIEW INCOMPLETE") && err.contains("needs a terminal"));
+    assert!(!out.contains("Row #"));
+    let (out, err) = run(&["--json"]);
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(report["inventory"].as_array().unwrap().len(), 100);
+    assert_eq!(report["skipped"].as_array().unwrap().len(), 100);
+    assert_eq!(report["errors"].as_array().unwrap().len(), 8);
+    assert!(err.is_empty());
+}
+
+#[test]
+fn interactive_and_text_only_flags_cannot_pollute_json() {
+    for flags in [
+        ["--json", "-i"],
+        ["--json", "--details"],
+        ["--details", "-i"],
+    ] {
+        let output = Command::new(executable())
+            .args(["scan", "--preview"])
+            .args(flags)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(3));
+        assert!(output.stdout.is_empty());
+    }
+}
+
 fn fixture() -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!(
         "radar-cli-{}-{:?}",

@@ -90,7 +90,18 @@ radar-cve scan ./my-project
 radar-cve scan --all
 ```
 
-You can provide multiple project paths. Full-disk discovery is opt-in, can take time and may encounter inaccessible directories. Windows selects fixed drives; Linux selects the filesystem types listed below, which can include removable media. Symlinks and filesystem boundaries are not followed. Traversal defaults to depth 32 and 100,000 entries per root; use `--max-depth` and `--max-entries` to adjust them. Limits or access errors make the scan incomplete.
+You can provide multiple project paths. Full-disk discovery is opt-in, can take time and may encounter inaccessible directories. Windows selects fixed drives and Linux selects the filesystem types listed below, which can include removable media. The walker skips symlinks and filesystem boundaries.
+
+### Scanning a large workspace
+
+With v0.2.5 and the current one-shot helpers, every file counts toward the 100,000-entry default. Run the command from your project directory or pass specific project paths. If you need to scan a home directory, exclude known caches that are outside your scope.
+
+```sh
+radar-cve scan ./api ./web --preview
+radar-cve scan . --preview --exclude-dir '**/go/pkg/mod' --exclude-dir '**/.cargo/registry' --exclude-dir '.cache'
+```
+
+**Unreleased source builds** scan shallower directories first, omit [known package caches](docs/cli-and-json.md#incomplete-scans-and-traversal-limits) and still find nested projects. The default budget counts directories and relevant metadata separately from ordinary files. To check only files directly in the given folders, run `cargo run --locked -- scan ./api ./web --root-only --preview`. Use `--include-caches` with a recursive scan to include cached copies.
 
 Useful options can be combined:
 
@@ -103,9 +114,22 @@ radar-cve scan --help
 
 `--only` accepts `npm`, `pip`, `go`, `cargo` and `mcp`. Exclusion options can be repeated and accept glob patterns. Unknown registry origins are skipped by default; `--include-unknown-source` opts in to sending them to OSV. Unknown severity remains visible even with a severity filter. JSON goes to standard output, while progress goes to standard error.
 
-Skipped entries are summarized by reason. Add `--show-skipped` to print each entry, or use `--json` to inspect the complete list without rescanning the report. If a traversal limit is reached, the result is incomplete: scan a narrower directory, exclude irrelevant folders with `--exclude-dir`, or increase `--max-entries` up to 5000000. Scanning `.` from a home directory can visit many unrelated projects and files. See the [traversal example](docs/cli-and-json.md#incomplete-scans-and-traversal-limits).
+Skipped entries are summarized by reason. Add `--show-skipped` to print each entry or use `--json` for the complete list. Traversal defaults to depth 32. Use `--max-depth` to change it or `--max-entries` to set a strict entry count per root (up to 5,000,000). Limits or access errors make the scan incomplete. See the [traversal example](docs/cli-and-json.md#incomplete-scans-and-traversal-limits).
 
 Exit codes: **0** means no findings above the filter, **1** means findings were reported, **2** means incomplete coverage or skipped inputs (takes precedence over findings), and **3** means invalid arguments or configuration. Preview cannot determine vulnerability status.
+
+### Reading the terminal report (unreleased)
+
+Source builds show up to five package versions, highest risk first. **SCAN INCOMPLETE** means there are gaps even if the table is empty. **Candidate** is an upgrade to verify. **Review** means no candidate was confirmed. A preview lists eligible inputs without checking vulnerabilities.
+
+```sh
+cargo run --locked -- scan ./my-project -i                  # browse one scan
+cargo run --locked -- scan ./my-project --preview --details # inspect every eligible input locally
+```
+
+In `-i`, type `/lodash`, a CVE such as `/CVE-2021-23337`, or part of a path and press Enter. Enter a row number to see all advisories and source paths for that version. Use `n` and `p` for pages, `b` to go back from details, `/` to reset the search, `s` for skipped entries, `e` for errors and `q` to quit. Browsing uses the results already in memory.
+
+Use `--details` for complete text or `--json` for automation. See the [terminal guide](docs/cli-and-json.md#terminal-views-unreleased) for an example. The v0.2.5 download and one-shot helpers still use the earlier output.
 
 ## Schedule scans and alerts
 

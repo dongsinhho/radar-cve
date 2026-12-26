@@ -81,6 +81,28 @@ jobs:
           EOF
           "./$file" scan poetry-fixture --preview --json > poetry.json
           python -c 'import json; d=json.load(open("poetry.json")); assert d["status"] == "preview"; p, = d["inventory"]; assert p["package"] == {"ecosystem":"PyPI","name":"public-demo","version":"1.2.3"} and p["evidence"] == ["locked"]'
+          if "./$file" scan --help | grep -F -- '--root-only' > /dev/null; then
+            mkdir -p workspace/service workspace/.cargo/registry
+            cp fixture/package-lock.json workspace/
+            cp poetry-fixture/poetry.lock workspace/service/
+            cp fixture/package-lock.json workspace/.cargo/registry/
+            "./$file" scan workspace --preview --json > workspace.json
+            "./$file" scan workspace --preview --root-only --json > direct.json
+            "./$file" scan workspace --preview --include-caches --json > caches.json
+            python - <<'PY'
+          import json
+          full, direct, caches = [json.load(open(f"{name}.json")) for name in ("workspace", "direct", "caches")]
+          assert len(full["inventory"]) == 2 and full["cache_dirs_pruned"] == 1
+          assert direct["root_only"] and len(direct["inventory"]) == 1
+          assert caches["cache_dirs_pruned"] == 0
+          assert sum(len(i["origins"]) for i in caches["inventory"]) == 3
+          PY
+            "./$file" scan workspace --preview > summary.txt
+            grep -F '2 eligible packages' summary.txt
+            "./$file" scan workspace --preview --details > details.txt
+            grep -F 'package-lock.json' details.txt
+            grep -F 'poetry.lock' details.txt
+          fi
       - name: Exercise Windows scheduler lifecycle
         if: runner.os == 'Windows'
         env:
