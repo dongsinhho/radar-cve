@@ -52,3 +52,7 @@ Verified the source archive against the tagged lockfile and checked the vendored
 The [v0.2.7 release](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.7) adds 12 packages to the lockfile. The source archive includes MIT licenses for `crossterm` 0.29.0, `crossterm_winapi` and `redox_syscall`. It includes both MIT and Apache-2.0 texts for `document-features`, `litrs`, `lock_api`, `parking_lot`, `parking_lot_core`, `scopeguard`, `signal-hook`, `signal-hook-mio` and `signal-hook-registry`. All 12 entries appear in the generated license inventory.
 
 Verified the tagged lockfile and terminal sources, vendored MPL material, webpki-roots license, supplementary WinAPI notices and the three toolchain notice archives. The Windows binary still imports VCRUNTIME140.dll and Universal CRT libraries. The payloads passed checksums and GitHub provenance verification locally and on [fresh runners](https://github.com/dongsinhho/radar-cve/actions/runs/51961575524).
+
+## Public v0.2.8 follow-up
+
+The [v0.2.8 release](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.8) enables the console API feature of the existing `windows-sys` dependency. Only the project version changed in Cargo.lock. Verified source and toolchain notices, SHA-256 checksums and GitHub attestations. All 56 project files in the source bundle matched the tagged Git archive. See the [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/51976177347).

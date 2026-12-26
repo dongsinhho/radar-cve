@@ -2,29 +2,25 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
-## Unreleased CMD and WSL helper fix
+## Public release v0.2.8
 
-Reproduced the reported hang with the public v0.2.7 Linux binary when CMD piped Windows curl into the WSL Bash launcher. The WSL session inherited the pipe as stdin. Its controlling terminal could display the browser but received no keys. The [CMD command](README.md#command-prompt-with-wsl) moves the entire pipeline inside WSL and works with the existing public release.
+[v0.2.8](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.8) is public and marked latest. The annotated tag points to `fd5a19e`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51975524176) and [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/51976177347) passed on Windows x64 MSVC and Linux x64 and ARM64 musl, including schedule management. All seven payloads passed SHA-256 and GitHub provenance checks. All 56 project files in the source bundle matched the tag. See the [license review](docs/license-review.md#public-v028-follow-up).
 
-The local helper detects a WSL session sharing its input pipe with the script and falls back to a summary with a retry command. In CMD, tested both invocation styles against the same public lodash fixture. The corrected pipeline supported expansion, live search, details and Ctrl+C. The original invocation returned the full scan status and summary with the patched helper. Added a pseudo-terminal regression check to the one-shot workflow. Next, verify the public script after the helper is pushed.
+The [CMD command](README.md#command-prompt-with-wsl) runs the entire pipeline inside WSL so keystrokes reach the browser. When CMD pipes Windows curl directly into the WSL launcher, the updated helper shows a summary and a retry command. The native Windows browser separately disables QuickEdit and VT input while reading keys and restores the original console input mode on exit.
 
-## Separate unreleased native Windows console fix
+Formatting, Clippy on both targets, 54 standard Linux tests, 50 standard Windows GNU tests and the public OSV test passed. The downloaded MSVC binary passed navigation, search, Ctrl+C and mode restoration in both input modes under cmd.exe. Both x64 binaries returned four findings for a public lodash fixture. The Linux x64 binary passed the 105,000-file traversal test and both CMD pipeline cases with the updated helper logic.
 
-Reproduced a separate keyboard failure with the public v0.2.7 MSVC executable in an isolated `cmd.exe` console with virtual terminal input enabled. Enter failed to expand a file and Down added `[B` to search. Default native input worked.
-
-The Windows browser now requests native key and resize events, disables QuickEdit during browsing and restores the previous input mode on exit. The new `tests/windows_console.py` reproduces the failure on v0.2.7 and passes with the patched Windows GNU build in both input modes. It checks expansion, selection, search, details, Esc, Ctrl+C and input mode restoration. Added it to Windows CI and release builds.
-
-Formatting, Clippy on both targets, 54 Linux and 50 Windows standard tests passed. Also checked interactive input in CMD, PowerShell and WSL and a live public lodash scan in CMD. Next, run the new test against the patched MSVC build in CI before the next release. The public helpers still download v0.2.7.
+The helpers on main target v0.2.8. Set `RADAR_CVE_VERSION=v0.2.8` for the scripts in the tagged archive, which still default to v0.2.7. Next, monitor reports from other Windows and WSL terminal hosts.
 
 ## Public release v0.2.7
 
-[v0.2.7](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.7) is public and marked latest. The annotated tag points to `1451210`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51961063645) and [fresh-runner tests](https://github.com/dongsinhho/radar-cve/actions/runs/51961575524) passed on Windows x64 MSVC and Linux x64 and ARM64 musl. All seven payloads passed SHA-256 and GitHub provenance checks against the tagged revision. See the [license review](docs/license-review.md#public-v027-follow-up).
+[v0.2.7](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.7) was published. The annotated tag points to `1451210`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51961063645) and [fresh-runner tests](https://github.com/dongsinhho/radar-cve/actions/runs/51961575524) passed on Windows x64 MSVC and Linux x64 and ARM64 musl. All seven payloads passed SHA-256 and GitHub provenance checks against the tagged revision. See the [license review](docs/license-review.md#public-v027-follow-up).
 
 The [interactive browser](docs/cli-and-json.md#interactive-tree-and-progress) groups results by source file. Enter expands files or opens a version, typing searches across collapsed branches and Esc restores the prior selection. Progress shows elapsed time, directory counts and per-stage network counters on terminal stderr. Skipped Go replacements now share one reason in the summary.
 
 Checked formatting, Clippy, 54 standard Linux tests, the public OSV test and 50 standard Windows GNU tests. Both downloaded x64 binaries returned four findings for a public lodash fixture. Verified expansion, search, details and exit on Windows and WSL, including piped stdin and progress in WSL. Both Linux runners tested the interactive tree with piped stdin. The Linux x64 binary found nested projects among 105,000 ordinary files by default and returned exit code 2 under a strict 100,000-entry budget. Fresh runners also exercised schedule management.
 
-The one-shot scripts and README demo on main target v0.2.7. Set `RADAR_CVE_VERSION=v0.2.7` for the scripts in the tagged source archive, which still default to v0.2.6. No release blockers remain. Next, monitor feedback on keyboard navigation and progress in large workspaces.
+The one-shot scripts and README demo were updated for v0.2.7. Set `RADAR_CVE_VERSION=v0.2.7` for the scripts in the tagged source archive, which still default to v0.2.6.
 
 ## Public release v0.2.6
 
