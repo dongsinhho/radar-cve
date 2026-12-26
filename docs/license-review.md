@@ -35,3 +35,8 @@ All seven payloads matched the published `SHA256SUMS` in the retained release do
 | Windows x86-64 MSVC | Build record identifies Rust `1.100.1` for MSVC; archive includes its library copyright and license files and an LLVM license copy. The public notes identify the VC++ runtime prerequisite. |
 
 The source archive retains the license-expression inventory, MPL license and source for `option-ext`, the CDLA license for `webpki-roots`, supplemental MIT and Apache texts for the vendored WinAPI GNU crates, and vendored notices including those for `cfg_aliases` and `gobin`. Retain both upstream offerings for dual-licensed packages. The archive inventory records upstream expressions and is not an individual legal election for each crate.
+
+
+## Public v0.2.5 follow-up
+
+Compared with v0.2.4, the release Cargo lockfile changes only the radar-cve package version. The three target notice archives and the source archive passed checksums, GitHub provenance and a repeat inspection of the toolchain records and upstream source and license materials described above. See the [v0.2.5 release](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.5) and [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/51947700425).

@@ -2,6 +2,12 @@
 
 **Current phase:** 0.x maintenance. M0?M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Public release v0.2.5
+
+[v0.2.5](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.5) is public and marked latest. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51947165285) and [fresh-runner artifact verification](https://github.com/dongsinhho/radar-cve/actions/runs/51947700425) passed for Windows x86-64 and Linux x86-64/ARM64. Verified all seven payloads against SHA256SUMS, checked GitHub provenance and the signed workflow revision, inspected the source/notice archives, and ran preview, Poetry, traversal and scheduler tests. A Windows artifact also completed a live OSV scan of a synthetic lodash fixture.
+
+The current one-shot helpers default to v0.2.5. Helpers inside the tagged source archive can select v0.2.5 via `RADAR_CVE_VERSION`.
+
 ## Resume here
 
 Read [PLAN.md](PLAN.md), [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md); inspect the working tree and recent commits before editing. Preserve uncommitted work and keep public documentation in English.
