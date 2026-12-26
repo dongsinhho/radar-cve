@@ -2,6 +2,10 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Public release v0.2.9
+
+[v0.2.9](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.9) is public and latest. Tag points to `f50b63f`. The candidate build and fresh runner verification passed on Windows x64 and Linux x64 and ARM64. All seven payloads passed checksum and provenance verification. Windows and Linux x64 binaries passed live OSV tests with a synthetic fixture. The Windows artifact passed CMD keyboard tests. Helpers on main default to v0.2.9. Tagged helpers default to v0.2.8. Next, monitor one-shot verification and Windows downloads.
+
 ## Native Windows quick start
 
 The [CMD quick start](README.md#windows-command-prompt) invokes Windows PowerShell and the public v0.2.8 helper, which downloads a pinned GitHub CLI temporarily if missing or too old. WSL and GitHub login are optional. Verified a local preview and keyboard navigation in both preview and online modes from CMD with a synthetic fixture and no GitHub credentials. One concurrent verification failed, then passed when run separately. The cause is unconfirmed. Verified missing and incompatible GitHub CLI cases against the public release. Next, monitor verification failures during simultaneous runs.

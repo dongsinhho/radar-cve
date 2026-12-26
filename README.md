@@ -24,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/s
 
 Replace `--preview` with `-i` to [browse vulnerability findings](#reading-the-terminal-report), or use `--preview -i` to explore the local inventory. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.8` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.9` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Run a downloaded binary
 
@@ -33,21 +33,21 @@ Download the asset for your platform and `SHA256SUMS` from [GitHub Releases](htt
 Windows Command Prompt or PowerShell (replace the filename with the downloaded asset):
 
 ```powershell
-.\radar-cve-v0.2.8-x86_64-pc-windows-msvc.exe scan --preview
-.\radar-cve-v0.2.8-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
+.\radar-cve-v0.2.9-x86_64-pc-windows-msvc.exe scan --preview
+.\radar-cve-v0.2.9-x86_64-pc-windows-msvc.exe scan C:\projects\my-project
 ```
 
 Linux:
 
 ```sh
-chmod +x ./radar-cve-v0.2.8-x86_64-unknown-linux-musl
-./radar-cve-v0.2.8-x86_64-unknown-linux-musl scan --preview
-./radar-cve-v0.2.8-x86_64-unknown-linux-musl scan ./my-project
+chmod +x ./radar-cve-v0.2.9-x86_64-unknown-linux-musl
+./radar-cve-v0.2.9-x86_64-unknown-linux-musl scan --preview
+./radar-cve-v0.2.9-x86_64-unknown-linux-musl scan ./my-project
 ```
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows downloads a pinned, checksum-verified GitHub CLI temporarily when one with attestation support is unavailable. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.8`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows downloads a pinned, checksum-verified GitHub CLI temporarily when one with attestation support is unavailable. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.9`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
 
 ### Windows Command Prompt
 
@@ -57,7 +57,7 @@ Run an interactive scan from CMD with the native Windows x64 executable. The hel
 powershell.exe -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.ps1))) . -i"
 ```
 
-If you already have the verified executable, run `radar-cve-v0.2.8-x86_64-pc-windows-msvc.exe scan . -i` directly from its directory.
+If you already have the verified executable, run `radar-cve-v0.2.9-x86_64-pc-windows-msvc.exe scan . -i` directly from its directory.
 
 ### Linux and PowerShell
 
@@ -100,7 +100,7 @@ cargo build --locked --release
 
 The executable is `target/release/radar-cve` on Linux and `target\release\radar-cve.exe` on Windows. Put it on your `PATH`, or use its full path in the examples below. PowerShell requires `./` or `.\` when running an executable in the current directory. For scheduled monitoring, keep the executable at a permanent path: the scheduler uses that path. You can also run commands from the checkout with `cargo run -- <command>`.
 
-Download public binaries from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.8). See the [release guide](docs/releases.md) for verification. Candidate releases include source and third-party license materials, with separate target-specific toolchain notice archives.
+Download public binaries from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.9). See the [release guide](docs/releases.md) for verification. Candidate releases include source and third-party license materials, with separate target-specific toolchain notice archives.
 
 ## Scan once
 
