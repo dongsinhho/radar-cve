@@ -38,3 +38,49 @@ The top-level object has `schema_version` as an integer, `timestamp_unix` as sec
 `excluded` is a count of filtered package keys. `skipped` and `errors` are arrays of human-readable diagnostics. Treat their contents as unstable strings. They may include local paths or package names. An incomplete status overrides a zero-finding result.
 
 Consumers should ignore unknown object fields and should not depend on array ordering or diagnostic wording. Incompatible changes will increment `schema_version`. The application keeps JSON on stdout and human progress on stderr, even when a scan is incomplete. The report can include private metadata, so review before sharing.
+
+## Incomplete scans and traversal limits
+
+When a scan hits a directory-traversal budget (such as `--max-entries`), it stops walking further entries, marks the report `status` as `"incomplete"`, records the reason in `errors`, and exits with code `2`—even if `findings` is empty.
+
+Synthetic example. Create a directory named `demo-workspace` containing two empty files. The root counts toward the budget.
+
+```sh
+radar-cve scan demo-workspace --preview --json --max-entries 1
+```
+
+```json
+{
+  "schema_version": 1,
+  "timestamp_unix": 1760000000,
+  "scope": "projects",
+  "scan_roots": ["demo-workspace"],
+  "preview": true,
+  "status": "incomplete",
+  "inventory": [],
+  "findings": [],
+  "excluded": 0,
+  "skipped": [],
+  "errors": ["demo-workspace: traversal entry limit reached (budget: 1 entries per root)"]
+}
+```
+
+Exit code: `2` (incomplete or failed result).
+
+The walk already prunes nested `.git`, `node_modules` and `target` directories. Other cache and generated directories can contain project metadata, so exclude them explicitly when they are outside the scope you want to scan.
+
+- Pass a narrower project directory instead of a broad parent folder (for example, `radar-cve scan demo-workspace/services/api`).
+- Exclude large generated or cache directories with `--exclude-dir`.
+- Increase `--max-entries` only when you intentionally want to scan more entries. Raising a limit increases scan time and I/O work and does not guarantee complete coverage (other limits or unreadable directories can still leave a scan incomplete).
+
+## Metadata coverage boundaries
+
+All adapters read static files. They do not install, resolve or execute dependencies. See [coverage and privacy](../README.md#coverage-and-limitations) for the current supported inputs.
+
+| Input | Current handling and reason |
+| --- | --- |
+| Poetry 2.1 | Exact locked versions with explicit public PyPI provenance can be checked. Unspecified sources require opt-in. Custom sources, paths and direct URLs are skipped. Markers describe locked candidates rather than the installed environment. |
+| Yarn Berry | Reports an unsupported format. A future adapter must distinguish npm locators from patches, workspaces and direct sources before querying. |
+| Binary Bun locks | Reports an unsupported format. The text lock adapter is supported and avoids invoking Bun to convert a project file. |
+| Python marker or editable requirement | Reports incomplete coverage. A marker needs environment context and an editable reference does not establish a public package and version. |
+| npm links and local Go replacements | Report incomplete coverage. Local targets do not establish a public registry identity. |

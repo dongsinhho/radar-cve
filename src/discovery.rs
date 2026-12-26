@@ -227,11 +227,16 @@ fn installed_metadata(path: &Path, out: &mut Inventory) -> Result<(), String> {
     };
     Ok(())
 }
-fn process(path: &Path, out: &mut Inventory, only: &[&str]) {
+fn process(
+    path: &Path,
+    out: &mut Inventory,
+    only: &[&str],
+    seen_files: &mut std::collections::BTreeSet<PathBuf>,
+) {
     let file = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     let ecosystem = match file {
         "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock" | "bun.lock" | "bun.lockb" => "npm",
-        "requirements.txt" | "METADATA" | "uv.lock" => "PyPI",
+        "requirements.txt" | "METADATA" | "uv.lock" | "poetry.lock" => "PyPI",
         "Cargo.lock" => "crates.io",
         "go.mod" => "Go",
         ".mcp.json" | "mcp.json" | "claude_desktop_config.json" => "MCP",
@@ -248,6 +253,10 @@ fn process(path: &Path, out: &mut Inventory, only: &[&str]) {
     if !only.is_empty() && !only.contains(&ecosystem) {
         return;
     }
+    let key = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    if !seen_files.insert(key) {
+        return;
+    }
     let result = match file {
         "package-lock.json" => npm(path, out),
         "pnpm-lock.yaml" => crate::lockfiles::pnpm(path, out),
@@ -255,6 +264,7 @@ fn process(path: &Path, out: &mut Inventory, only: &[&str]) {
         "bun.lock" => crate::lockfiles::bun(path, out),
         "bun.lockb" => Err("binary Bun lockfile is unsupported".into()),
         "uv.lock" => crate::lockfiles::uv(path, out),
+        "poetry.lock" => crate::lockfiles::poetry(path, out),
         "requirements.txt" => requirements(path, out),
         "Cargo.lock" => cargo(path, out),
         "go.mod" => go(path, out),
@@ -343,26 +353,22 @@ pub fn projects_bounded(
         {
             visited += 1;
             if visited > max_entries {
-                out.errors
-                    .push(format!("{}: traversal entry limit reached", root.display()));
+                out.errors.push(format!(
+                    "{}: traversal entry limit reached (budget: {max_entries} entries per root)",
+                    root.display()
+                ));
                 break;
             }
             match entry {
                 Ok(e) if e.depth() > max_depth => {
                     if !depth_reported {
                         out.errors
-                            .push(format!("{}: traversal depth limit reached", root.display()));
+                            .push(format!("{}: traversal depth limit reached (budget: {max_depth} levels below root)", root.display()));
                         depth_reported = true;
                     }
                 }
                 Ok(e) if e.file_type().is_file() => {
-                    let canonical = e
-                        .path()
-                        .canonicalize()
-                        .unwrap_or_else(|_| e.path().to_path_buf());
-                    if seen_files.insert(canonical) {
-                        process(e.path(), out, only);
-                    }
+                    process(e.path(), out, only, &mut seen_files);
                 }
                 Err(e) => out.errors.push(e.to_string()),
                 _ => (),

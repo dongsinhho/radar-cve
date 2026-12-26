@@ -123,3 +123,148 @@ fn all_scans_fixed_volumes_with_a_bounded_budget() {
     assert!(!value["errors"].as_array().unwrap().is_empty());
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn broad_scan_reports_budget_and_can_prune_an_explicit_exclusion() {
+    let root = tempfile::tempdir().unwrap();
+    let cache = root.path().join("cache");
+    fs::create_dir(&cache).unwrap();
+    for i in 0..512 {
+        fs::write(cache.join(format!("generated-{i}")), "").unwrap();
+    }
+    fs::write(root.path().join("requirements.txt"), "demo==1.2.3").unwrap();
+    let run = |extra: &[&str]| {
+        let output = Command::new(executable())
+            .arg("scan")
+            .arg(root.path())
+            .args([
+                "--preview",
+                "--json",
+                "--max-entries",
+                "10",
+                "--include-unknown-source",
+            ])
+            .args(extra)
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (output.status.code(), report)
+    };
+    let (code, limited) = run(&[]);
+    assert_eq!(code, Some(2));
+    assert_eq!(limited["status"], "incomplete");
+    assert_eq!(
+        limited["errors"],
+        serde_json::json!([format!(
+            "{}: traversal entry limit reached (budget: 10 entries per root)",
+            root.path().display()
+        )])
+    );
+    let (code, pruned) = run(&["--exclude-dir", "cache"]);
+    assert_eq!(code, Some(0));
+    assert_eq!(pruned["status"], "preview");
+    assert_eq!(pruned["inventory"][0]["package"]["name"], "demo");
+}
+
+#[test]
+fn poetry_source_provenance_controls_preview_eligibility() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(
+        root.path().join("poetry.lock"),
+        include_str!("fixtures/poetry-v2.1.lock"),
+    )
+    .unwrap();
+    for (extra, expected) in [
+        (&[][..], vec!["public-demo"]),
+        (
+            &["--include-unknown-source"][..],
+            vec!["public-demo", "unknown-demo"],
+        ),
+    ] {
+        let output = Command::new(executable())
+            .arg("scan")
+            .arg(root.path())
+            .args(["--preview", "--json", "--only", "pip"])
+            .args(extra)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let mut names: Vec<_> = report["inventory"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["package"]["name"].as_str().unwrap())
+            .collect();
+        assert!(
+            report["inventory"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|entry| entry["evidence"] == serde_json::json!(["locked"]))
+        );
+        names.sort_unstable();
+        assert_eq!(names, expected);
+        assert!(report["skipped"].as_array().unwrap().iter().any(|entry| {
+            entry
+                .as_str()
+                .unwrap()
+                .ends_with("Poetry package uses unsupported source")
+        }));
+        assert!(
+            !String::from_utf8(output.stdout)
+                .unwrap()
+                .contains("private.invalid")
+        );
+    }
+}
+
+#[test]
+fn unsupported_dependency_metadata_is_reported_as_incomplete() {
+    let root = tempfile::tempdir().unwrap();
+    for (file, contents) in [
+        ("yarn.lock", "__metadata:\n  version: 8\n"),
+        ("bun.lockb", "synthetic binary lockfile placeholder"),
+        (
+            "requirements.txt",
+            "demo==1.0; python_version > '3.9'\n-e ./src\n",
+        ),
+        (
+            "package-lock.json",
+            r#"{"lockfileVersion":3,"packages":{"node_modules/demo":{"link":true,"resolved":"../demo"}}}"#,
+        ),
+        (
+            "go.mod",
+            "module example.invalid/app\nrequire example.invalid/dep v1.2.3\nreplace example.invalid/dep => ./dep\n",
+        ),
+    ] {
+        fs::write(root.path().join(file), contents).unwrap();
+    }
+    let output = Command::new(executable())
+        .arg("scan")
+        .arg(root.path())
+        .args(["--preview", "--json", "--include-unknown-source"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["status"], "incomplete");
+    assert_eq!(report["inventory"], serde_json::json!([]));
+    for (field, files) in [
+        ("errors", &["yarn.lock", "bun.lockb"][..]),
+        (
+            "skipped",
+            &["requirements.txt", "package-lock.json", "go.mod"][..],
+        ),
+    ] {
+        let diagnostics = report[field].as_array().unwrap();
+        for file in files {
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|entry| entry.as_str().unwrap().contains(file)),
+                "missing {field} diagnostic for {file}: {diagnostics:?}"
+            );
+        }
+    }
+}

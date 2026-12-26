@@ -1,0 +1,41 @@
+name: Verify public one-shot helpers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Preview without GitHub credentials
+        shell: bash
+        run: |
+          unset GH_TOKEN GITHUB_TOKEN
+          export GH_CONFIG_DIR="$RUNNER_TEMP/anonymous-gh"
+          mkdir -p "$RUNNER_TEMP/demo" "$RUNNER_TEMP/tools"
+          printf '%s\n' '{"lockfileVersion":3,"packages":{"node_modules/demo":{"version":"1.2.3","resolved":"https://registry.npmjs.org/demo/-/demo-1.2.3.tgz"}}}' > "$RUNNER_TEMP/demo/package-lock.json"
+          for tool in bash curl python3 sha256sum tar timeout uname mktemp rm grep awk chmod; do
+            ln -s "$(command -v "$tool")" "$RUNNER_TEMP/tools/$tool"
+          done
+          PATH="$RUNNER_TEMP/tools" bash scripts/scan-once.sh "$RUNNER_TEMP/demo" --preview
+          printf '#!/bin/sh\nexit 1\n' > "$RUNNER_TEMP/tools/gh"
+          chmod +x "$RUNNER_TEMP/tools/gh"
+          PATH="$RUNNER_TEMP/tools" bash scripts/scan-once.sh "$RUNNER_TEMP/demo" --preview
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Preview without GitHub credentials
+        shell: powershell
+        run: |
+          Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
+          $env:GH_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'anonymous-gh'
+          $fixture = Join-Path $env:RUNNER_TEMP 'demo'
+          New-Item -ItemType Directory $fixture | Out-Null
+          '{"lockfileVersion":3,"packages":{"node_modules/demo":{"version":"1.2.3","resolved":"https://registry.npmjs.org/demo/-/demo-1.2.3.tgz"}}}' | Set-Content -Encoding ascii (Join-Path $fixture 'package-lock.json')
+          & ./scripts/scan-once.ps1 $fixture --preview
+          exit $LASTEXITCODE

@@ -1,0 +1,16 @@
+[[package]]
+name = "public_demo"
+version = "1.2.3"
+source = { type = "legacy", url = "https://pypi.org/simple/" }
+
+[[package]]
+name = "unknown-demo"
+version = "2.1"
+
+[[package]]
+name = "private-demo"
+version = "3.0"
+source = { type = "legacy", url = "https://private.invalid/simple" }
+
+[metadata]
+lock-version = "2.1"

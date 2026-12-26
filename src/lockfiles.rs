@@ -103,6 +103,67 @@ pub fn uv(path: &Path, out: &mut Inventory) -> Result<(), String> {
     Ok(())
 }
 
+/// Read locked package identities without resolving groups, markers or repositories.
+pub fn poetry(path: &Path, out: &mut Inventory) -> Result<(), String> {
+    let doc: toml::Value = toml::from_str(&crate::discovery::read(path)?)
+        .map_err(|_| "invalid Poetry lockfile TOML")?;
+    if doc
+        .get("metadata")
+        .and_then(|metadata| metadata.get("lock-version"))
+        .and_then(toml::Value::as_str)
+        != Some("2.1")
+    {
+        return Err("unsupported Poetry lockfile version".into());
+    }
+    let packages = doc
+        .get("package")
+        .and_then(toml::Value::as_array)
+        .ok_or("Poetry package list missing")?;
+    let origin = path.display().to_string();
+    for package in packages {
+        let name = package.get("name").and_then(toml::Value::as_str);
+        let version = package.get("version").and_then(toml::Value::as_str);
+        let (Some(name), Some(version)) = (name, version) else {
+            out.skipped
+                .push(format!("{origin}: Poetry package missing name or version"));
+            continue;
+        };
+        if !valid_pypi_name(name) || version.parse::<pep440_rs::Version>().is_err() {
+            out.skipped
+                .push(format!("{origin}: invalid Poetry package name or version"));
+            continue;
+        }
+        let name = crate::discovery::python_name(name);
+        match package.get("source") {
+            None => out.add_unknown("PyPI", &name, version, &origin),
+            Some(source)
+                if source.get("type").and_then(toml::Value::as_str) == Some("legacy")
+                    && source
+                        .get("url")
+                        .and_then(toml::Value::as_str)
+                        .is_some_and(|url| {
+                            url.trim_end_matches('/') == "https://pypi.org/simple"
+                        }) =>
+            {
+                out.add("PyPI", &name, version, &origin);
+            }
+            Some(_) => out
+                .skipped
+                .push(format!("{origin}: Poetry package uses unsupported source")),
+        }
+    }
+    Ok(())
+}
+
+fn valid_pypi_name(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    bytes.first().is_some_and(u8::is_ascii_alphanumeric)
+        && bytes.last().is_some_and(u8::is_ascii_alphanumeric)
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(b))
+}
+
 pub fn bun(path: &Path, out: &mut Inventory) -> Result<(), String> {
     let doc: serde_json::Value =
         json5::from_str(&crate::discovery::read(path)?).map_err(|_| "invalid bun text lockfile")?;

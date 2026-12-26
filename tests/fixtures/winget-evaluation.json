@@ -1,5 +1,6 @@
 [
   {"identifier":"7zip.7zip","version":"23.01","cpe":"cpe:2.3:a:7-zip:7-zip:23.01:*:*:*:*:*:*:*","expected":"mapped"},
   {"identifier":"Example.UnknownApp","version":"1.0","cpe":null,"expected":"unmapped"},
-  {"identifier":"7zip.7zip","version":null,"cpe":null,"expected":"missing-version"}
+  {"identifier":"7zip.7zip","version":null,"cpe":null,"expected":"missing-version"},
+  {"identifier":"Example.Ambiguous","version":"1.0","cpe":null,"expected":"ambiguous"}
 ]

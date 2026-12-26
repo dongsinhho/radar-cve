@@ -27,7 +27,7 @@ curl --connect-timeout 15 --max-time 120 -fsSL "$base/$file" -o "$tmp/$file"
 curl --connect-timeout 15 --max-time 30 -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
 (cd "$tmp" && awk -v expected="$file" '$2 == expected { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS | sha256sum -c -)
 digest=$(sha256sum "$tmp/$file" | awk '{print $1}')
-curl --connect-timeout 15 --max-time 30 -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/dongsinhho/radar-cve/attestations/sha256:$digest" -o "$tmp/attestations.json"
+curl --connect-timeout 15 --max-time 30 -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/dongsinhho/radar-cve/attestations/sha256:$digest" -o "$tmp/attestations.json" || { echo "Could not fetch public attestations. Check your connection or wait for GitHub API rate limits to reset." >&2; exit 1; }
 python3 - "$tmp/attestations.json" "$tmp/bundles.jsonl" <<'PY'
 import json,sys
 with open(sys.argv[1], encoding='utf8') as source:
@@ -39,11 +39,12 @@ with open(sys.argv[2], 'w', encoding='utf8') as out:
         out.write(json.dumps(item['bundle'])+'\n')
 PY
 echo 'Verifying release provenance (timeout: 90 seconds)...' >&2
-if timeout 90 "$gh_bin" attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners; then
+if timeout --kill-after=5s 90 "$gh_bin" attestation verify "$tmp/$file" --bundle "$tmp/bundles.jsonl" -R dongsinhho/radar-cve --signer-workflow dongsinhho/radar-cve/.github/workflows/release.yml --deny-self-hosted-runners; then
     :
 else
     code=$?
-    if [ "$code" -eq 124 ]; then echo 'Provenance verification timed out. Check your connection and try again.' >&2; fi
+    if [[ "$code" = 124 || "$code" = 137 ]]; then echo 'Provenance verification timed out. Check your connection and try again.' >&2; fi
+    if [[ "$code" != 124 && "$code" != 137 ]]; then echo "Provenance verification failed. Do not run the artifact; see docs/releases.md." >&2; fi
     exit "$code"
 fi
 chmod +x "$tmp/$file"

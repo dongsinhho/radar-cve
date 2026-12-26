@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/s
 
 For Windows, see the [PowerShell instructions](#run-a-downloaded-binary). Remove `--preview` to query OSV, which receives package names, ecosystems, versions and your IP address. Review the script before running downloaded code.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.4` is the first public release. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; third-party attribution review and a 1.0 compatibility commitment remain open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.4` is the first public release. The `v0.1.2` draft is superseded. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
 ## Run a downloaded binary
 
@@ -39,7 +39,7 @@ chmod +x ./radar-cve-v0.2.4-x86_64-unknown-linux-musl
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.4`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
 
 For example, after installing the prerequisites, run one command on Linux:
 
@@ -103,7 +103,7 @@ radar-cve scan --help
 
 `--only` accepts `npm`, `pip`, `go`, `cargo` and `mcp`. Exclusion options can be repeated and accept glob patterns. Unknown registry origins are skipped by default; `--include-unknown-source` opts in to sending them to OSV. Unknown severity remains visible even with a severity filter. JSON goes to standard output, while progress goes to standard error.
 
-Skipped entries are summarized by reason. Add `--show-skipped` to print each entry, or use `--json` to inspect the complete list without rescanning the report. If a traversal limit is reached, the result is incomplete: scan a narrower directory, exclude irrelevant folders with `--exclude-dir`, or increase `--max-entries` up to 5000000. Scanning `.` from a home directory can visit many unrelated projects and files.
+Skipped entries are summarized by reason. Add `--show-skipped` to print each entry, or use `--json` to inspect the complete list without rescanning the report. If a traversal limit is reached, the result is incomplete: scan a narrower directory, exclude irrelevant folders with `--exclude-dir`, or increase `--max-entries` up to 5000000. Scanning `.` from a home directory can visit many unrelated projects and files. See the [traversal example](docs/cli-and-json.md#incomplete-scans-and-traversal-limits).
 
 Exit codes: **0** means no findings above the filter, **1** means findings were reported, **2** means incomplete coverage or skipped inputs (takes precedence over findings), and **3** means invalid arguments or configuration. Preview cannot determine vulnerability status.
 
@@ -135,9 +135,11 @@ On Windows, radar-cve records a local snapshot of the registered task and refuse
 
 ## Coverage and limitations
 
-The scanner reads npm lockfile versions 2 and 3, pnpm v9, Yarn v1, Bun text lockfiles v0/v1, uv lockfiles v1, exact pins from requirements.txt, Go module requirements and crates.io Cargo.lock records. MCP discovery recognizes pinned npx and uvx packages in supported JSON and Codex TOML configurations. These are declarations or lock records, not proof that a package is installed or active.
+The scanner reads npm lockfile versions 2 and 3, pnpm v9, Yarn v1, Bun text lockfiles v0/v1, uv lockfiles v1, Poetry lockfiles v2.1, exact pins from requirements.txt, Go module requirements and crates.io Cargo.lock records. MCP discovery recognizes pinned npx and uvx packages in supported JSON and Codex TOML configurations. These are declarations or lock records, not proof that a package is installed or active.
 
 Global discovery checks common npm directories, Python distribution metadata in standard user and system locations, uv tools, Cargo install metadata, Go binaries in GOBIN or the first GOPATH, and common MCP configuration paths. It does not find every runtime manager or virtual environment. Provide other project or environment paths explicitly.
+
+Poetry records without an explicit public PyPI source are either treated as unknown (when no source is recorded) or skipped (for explicit unsupported sources). Poetry records describe locked candidates across groups and markers.
 
 Unsupported or skipped inputs include linked npm packages, local Go replacements, Python markers, requirement includes and editable installs, custom registries, remote or unpinned MCP servers, Yarn Berry and binary Bun locks. Go module requirements do not establish the selected dependency graph. Skips and errors make the scan incomplete. WinGet matching is [evaluated but not implemented](docs/winget-evaluation.md); OS-level vulnerability scanning is deferred.
 

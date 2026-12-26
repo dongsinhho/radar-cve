@@ -36,3 +36,12 @@ The v0.2.1 candidate workflow pins Rust 1.100.1 and explicitly links the runner'
 The v0.1.2 Windows MSVC binary imports Visual C++ runtime DLLs. A target system may need a sufficiently recent [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Check the runtime imports for each candidate; hosted Windows runners may already have the runtime installed.
 
 To run a downloaded Linux binary, mark it executable with `chmod +x`, then use `./radar-cve-<version>-<target> scan . --preview`. Keep the binary at a permanent path before using `install`. To remove a schedule and its saved files, run `uninstall --purge`, then remove the binary. A plain `uninstall` retains user data.
+
+## Troubleshooting one-shot verification
+
+The [Linux helper](../scripts/scan-once.sh) and [Windows helper](../scripts/scan-once.ps1) download public releases. For manual verification, follow [Verify a downloaded candidate](#verify-a-downloaded-candidate).
+
+- **Missing prerequisites:** Linux needs Bash, curl, Python 3, tar and coreutils (`sha256sum`, `timeout`); it downloads a pinned, checksum-verified copy of GitHub CLI if the installed version is missing or too old. Windows needs a current GitHub CLI with attestation support. Install the x64 Visual C++ Redistributable linked above if the Windows binary reports a missing runtime DLL.
+- **GitHub API rate limits:** The helpers fetch attestation bundles anonymously. Signing in to `gh` does not authenticate that request. Wait for the API limit to reset, or download the assets and follow the manual verification steps. Keep checksum and provenance checks enabled.
+- **Stale helper:** A raw URL pointing to `main` may serve a cached revision. Use GitHub's file permalink (press `y` when viewing the file) to select a specific script revision, then use its raw URL or download it before running it. `RADAR_CVE_VERSION` selects the release assets, independently of the script revision.
+- **Timeout or verification failure:** Check network connectivity, proxy settings and system time. Download the binary and checksum file from the same official release. Retry when the connection is stable and run the binary only after both checks pass.

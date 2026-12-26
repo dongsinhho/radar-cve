@@ -164,7 +164,7 @@ fn evidence(origins: &[String]) -> Vec<String> {
         let kind = match name {
             "go.mod" | "requirements.txt" => "declared",
             "package-lock.json" | "Cargo.lock" | "pnpm-lock.yaml" | "yarn.lock" | "bun.lock"
-            | "uv.lock" => "locked",
+            | "uv.lock" | "poetry.lock" => "locked",
             ".mcp.json"
             | "mcp.json"
             | "claude_desktop_config.json"
@@ -687,6 +687,10 @@ fn run(
             if e.contains("traversal entry limit reached") {
                 eprintln!(
                     "  Scan incomplete. Narrow the path or use --max-entries (up to 5000000); --exclude-dir can reduce traversal."
+                );
+            } else if e.contains("traversal depth limit reached") {
+                eprintln!(
+                    "  Scan incomplete. Start closer to the project or increase --max-depth."
                 );
             }
         }

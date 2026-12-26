@@ -1,6 +1,6 @@
 ﻿# Third-party license review
 
-This is an engineering inventory of the `v0.1.2` draft source archive, not a legal determination. The candidate is not published. Re-run this review when the lockfile, Rust toolchain, system libraries or release targets change.
+This engineering review records the evidence for public `v0.2.4` and retains the earlier draft checks for context. Re-run it when the lockfile, Rust toolchain, system libraries or release targets change. Legal interpretation is outside this review.
 
 ## Evidence and scope
 
@@ -14,7 +14,7 @@ Inspection of the v0.1.2 Windows MSVC binary also found dynamic dependencies on 
 
 Of 213 vendored package directories in the v0.1.2 archive, a filename scan found three without a root file named license or notice: `r-efi`, `winapi-i686-pc-windows-gnu` and `winapi-x86_64-pc-windows-gnu`. Further inspection found that `r-efi` includes an `AUTHORS` file with its licensing terms, including the MIT permission text. The Windows GNU crates' source headers identify the winapi-rs developers and offer MIT or Apache-2.0; the separately vendored `winapi` crate carries both license texts. Target-specific Cargo tree checks found no `r-efi` or either Windows GNU import-library crate in the release target graphs (Windows MSVC or Linux x86-64/ARM64 musl). They are nonetheless present in the all-target source archive. Confirm attribution and applicable terms before redistribution; do not rely solely on filename matching.
 
-## Remaining before publication
+## Historical findings from earlier candidates
 
 - The v0.2.1 workflow pins Rust 1.100.1, links Linux binaries against the runner's installed `musl-dev` archive using `musl-gcc`, and checks the linker map before packaging notices. Both target builds passed on GitHub, and the downloaded notice archives report the enforced mapping and musl/musl-dev version 1.2.4-2. Rust's supplied `libunwind.a` is linked separately and its license from the pinned Rust LLVM submodule is included. Local tests also showed that the notice generator rejects a self-contained musl linker map. Review remaining distribution attribution before publication.
 - The release workflow now prepares per-target archives containing the actual build toolchain's Rust standard-library copyright document and license texts, plus the installed musl package copyright file on Linux. A source archive also includes supplemental winapi GNU license texts without modifying the vendored crates. Verify these generated artifacts for the next candidate and confirm their notices and attribution are sufficient for each distribution; the Cargo vendor archive alone does not document the Rust toolchain or system libraries.
@@ -22,3 +22,16 @@ Of 213 vendored package directories in the v0.1.2 archive, a filename scan found
 - The v0.2.0 notice archives report Rust commit `20ddd01716a87c0fcf06ae4752d85a4abc15bcdf` and runner package musl 1.2.4. The Rust source at that commit contains [one musl build script](https://github.com/rust-lang/rust/blob/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/src/ci/docker/scripts/musl.sh) and [one toolchain script](https://github.com/rust-lang/rust/blob/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/src/ci/docker/scripts/musl-toolchain.sh) that reference musl 1.2.5 with patches. Those scripts do not by themselves prove which sysroot was used for each distributed binary. Resolve that mapping and verify the matching copyright notice rather than treating the runner package's version as definitive.
 - Review target-specific dependencies and dual-license choices. Recheck Apache NOTICE files and any required attribution, including the supplementary texts for the two Windows GNU crates in the all-target archive.
 - Verify the next draft's release text and source archive together. Obtain appropriate legal review when needed; an automated inventory or this document is not a compliance guarantee.
+
+
+## Public v0.2.4 evidence
+
+All seven payloads matched the published `SHA256SUMS` in the retained release download. The [public release notice](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) identifies the source archive with the MPL-covered source and the three target notice archives.
+
+| Target | Verified notice contents and provenance |
+| --- | --- |
+| Linux x86-64 | Build record identifies system musl-dev `libc.a`, package `1.2.4-2` for amd64, and the Rust toolchain's `libunwind.a`. Archive contains both musl package notices, LLVM libunwind license, and Rust library copyright and license files. |
+| Linux ARM64 | Same linkage checks and contents with arm64 musl-dev package `1.2.4-2`. |
+| Windows x86-64 MSVC | Build record identifies Rust `1.100.1` for MSVC; archive includes its library copyright and license files and an LLVM license copy. The public notes identify the VC++ runtime prerequisite. |
+
+The source archive retains the license-expression inventory, MPL license and source for `option-ext`, the CDLA license for `webpki-roots`, supplemental MIT and Apache texts for the vendored WinAPI GNU crates, and vendored notices including those for `cfg_aliases` and `gobin`. Retain both upstream offerings for dual-licensed packages. The archive inventory records upstream expressions and is not an individual legal election for each crate.

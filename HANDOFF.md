@@ -18,19 +18,24 @@ Read [PLAN.md](PLAN.md), [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTI
 
 The CLI supports preview, JSON, exclusions, severity filters, bounded traversal, incomplete-scan reporting, and supported npm, Python, Go, Cargo and pinned MCP metadata. Windows and Linux scheduled scans, notifications, suppression and recovery were tested with synthetic fixtures; a Raspberry Pi desktop displayed a scheduled finding notification. Full limitations are in the [README](README.md).
 
-The v0.2.4 [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50631587678) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50632023538) passed for Windows x86-64 and Linux x86-64/ARM64. Seven downloaded assets passed checksum and provenance checks. Release artifacts include source, dependency materials and target-specific notices; attribution review remains open despite the maintainer's explicit request to publish.
+The v0.2.4 [release workflow](https://github.com/dongsinhho/radar-cve/actions/runs/50631587678) and [fresh-runner checks](https://github.com/dongsinhho/radar-cve/actions/runs/50632023538) passed for Windows x86-64 and Linux x86-64/ARM64. Seven downloaded assets passed checksum and provenance checks. Release artifacts include source, dependency materials and target-specific notices; the engineering review records the published source and target notice evidence.
 
 One-shot scripts on `main` download public assets without GitHub login and verify provenance. On Linux, an old or missing GitHub CLI triggers a temporary pinned CLI download with checksum verification. A no-token WSL preview passed with `gh` 2.46; ARM64 fallback verified the CLI and artifact and reported an intentionally missing test path. A previous immutable-URL run stalled at provenance verification and raw `main` returned stale cache. The Linux helper now bounds downloads and provenance verification; it fails closed with a timeout message. A no-token WSL preview and a simulated verification timeout passed. The Windows helper also passed a no-token preview. The immutable v0.2.4 source archive contains earlier helper scripts.
 
 The README now starts with a one-command Linux preview and an illustrative GIF reconstructed from a synthetic public lodash fixture. Rust formatting, clippy and tests passed on WSL (the network-dependent test remained ignored).
 
-## Open work
+## Contributor PR review (2026-12-24)
 
-- [Large-scan traversal limits](https://github.com/dongsinhho/radar-cve/issues/1): v0.2.4 reports incomplete coverage and suggests narrower paths or a higher limit; the broader user experience remains open.
-- [One-shot timeout and cache resilience](https://github.com/dongsinhho/radar-cve/issues/2): Linux timeouts are implemented; cache resilience and broader verification remain open.
-- [Third-party license and attribution review](https://github.com/dongsinhho/radar-cve/issues/3); see [license review](docs/license-review.md).
-- [Additional metadata coverage](https://github.com/dongsinhho/radar-cve/issues/4) and [WinGet mapping](https://github.com/dongsinhho/radar-cve/issues/5).
+Reviewed open PRs #9 (7ec6899), #10 (b89dc5b), and #11 (63406d5); posted changes-requested reviews on all three without merging. PR #10 puts traversal-limit diagnostics in `skipped` although current output uses `errors`; reproduced with a synthetic preview fixture and exit code 2. PR #9 describes manual verification but does not cover the actual one-shot helper rate-limit and prerequisite behavior requested by #7. PR #11 adds useful offline tests, but its count assertions do not fully check both grouped reasons or exact JSON entries. PR #11 passed `cargo fmt`, clippy, and `cargo test` on WSL (one live OSV test ignored). GitHub Actions runs for all three PRs show `action_required`; approve/run CI when appropriate and verify Windows. Re-review current heads before decisions.
 
-Three contributor-friendly issues are open: [skipped-entry tests](https://github.com/dongsinhho/radar-cve/issues/6), [one-shot troubleshooting](https://github.com/dongsinhho/radar-cve/issues/7), and [incomplete-scan example](https://github.com/dongsinhho/radar-cve/issues/8). Next, monitor contributor questions and continue the open work above.
+## Maintainer follow-up (2026-12-26)
+
+The maintainer integrated and corrected contributor work from PRs #9, #10 and #11. The troubleshooting guide distinguishes manual verification from the anonymous helpers. Traversal examples report the budget in `errors`, and CLI tests check exact grouped counts and JSON entries.
+
+The scan now avoids canonicalizing unrelated files and reports the affected root and budget. A synthetic 512-file test checks incomplete status and explicit pruning. The Poetry 2.1 adapter keeps unknown registry origins opt-in, skips unsupported sources and reports lock evidence. Other unsupported cases retain incomplete reporting.
+
+Both public-release helpers now bound provenance verification. The guide explains the independent script and release pins. The one-shot workflow exercises missing and old GitHub CLI on native Linux x86-64/ARM64 and anonymous verification on Windows.
+
+The v0.2.4 engineering attribution review records verified source and toolchain notices. The WinGet evaluation records fixture coverage and does not enable automatic matching. Future format adapters and WinGet integration require their own evidence and scope.
 
 Use Git history for earlier milestone details. At the end of substantive work update this handoff with verified state, blockers and the next action; update PLAN when product decisions change.
