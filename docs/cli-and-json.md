@@ -52,15 +52,14 @@ Review = no confirmed upgrade candidate.
 | View | How to use it |
 | --- | --- |
 | Summary | Up to five rows, two example errors and two most frequent skip reasons. Narrow terminals use a stacked layout. A shortened name ends in `...`. |
-| `-i` or `--interactive` in v0.2.6 | Type a command and press Enter. Search using `/text` across package identities, paths, severities, advisory IDs and aliases. Type `/` to reset. Search filters the displayed rows only. Counts and exit codes always refer to the original scan. |
-| Row details in v0.2.6 | Enter a row number in the browser. Use Enter for the next page, `p` for the previous page, `b` for the list or `q` to quit. In the list, `n` and `p` change pages, `s` opens skipped entries and `e` opens errors. |
+| `-i` or `--interactive` | Expand files with Enter or type to search all sources. See [keyboard controls](#interactive-tree-and-progress). Search filters the displayed rows only. Counts and exit codes always refer to the original scan. |
 | `--details` | Print all affected versions with advisory links, aliases, evidence, fixed boundaries and origins. With `--preview`, print every eligible input and origin. Both include all errors and skipped entries. |
 | `--show-skipped` | Expand skipped entries while keeping the summary table. |
 | `--json` | Return the complete schema v1 report. Human display limits never truncate JSON. |
 
 Default output never waits for input. Interactive mode needs a terminal and falls back to a summary when output is redirected. On Linux it can read commands from the controlling terminal when a shell pipeline supplies standard input. The browser makes no additional network requests. Use `NO_COLOR=1` to disable colors. Redirected report streams are plain text. Interactive mode conflicts with `--details`, `--json` and `--show-skipped`. The full text and JSON modes are mutually exclusive.
 
-### Interactive tree and progress in source builds after v0.2.6
+### Interactive tree and progress
 
 Run `radar-cve scan . -i` to group affected packages by source file. Add `--preview` to browse all eligible inputs locally. Shared package versions appear under each relevant source. The summary and search results count each package version once.
 

@@ -2,21 +2,23 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
-## Unreleased interactive tree and progress
+## Public release v0.2.7
 
-Source builds use crossterm for a keyboard-controlled source tree. Enter expands files or opens a version, typing searches across collapsed branches, and Esc restores the prior selection. The browser restores the terminal on exit. Progress uses a delayed stderr worker, directory counts and elapsed time during discovery, and per-stage network counters. Skipped Go replacements now share one reason in the summary. See the [terminal guide](docs/cli-and-json.md#interactive-tree-and-progress-in-source-builds-after-v026).
+[v0.2.7](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.7) is public and marked latest. The annotated tag points to `1451210`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51961063645) and [fresh-runner tests](https://github.com/dongsinhho/radar-cve/actions/runs/51961575524) passed on Windows x64 MSVC and Linux x64 and ARM64 musl. All seven payloads passed SHA-256 and GitHub provenance checks against the tagged revision. See the [license review](docs/license-review.md#public-v027-follow-up).
 
-Checked formatting, Linux and Windows GNU Clippy, 54 standard Linux tests, the public OSV test and 50 standard Windows tests. Exercised keyboard search, expansion, detail navigation and exit in WSL and Windows PowerShell terminals. Linux pseudo-terminal checks covered piped stdin, narrow windows and an online fixture with four advisory matches. No local scan data is included in the repository.
+The [interactive browser](docs/cli-and-json.md#interactive-tree-and-progress) groups results by source file. Enter expands files or opens a version, typing searches across collapsed branches and Esc restores the prior selection. Progress shows elapsed time, directory counts and per-stage network counters on terminal stderr. Skipped Go replacements now share one reason in the summary.
 
-The public v0.2.6 helpers still use the earlier line-based browser. Before the next release, review the new locked dependencies and notices, verify native MSVC and ARM64 builds and refresh the demo.
+Checked formatting, Clippy, 54 standard Linux tests, the public OSV test and 50 standard Windows GNU tests. Both downloaded x64 binaries returned four findings for a public lodash fixture. Verified expansion, search, details and exit on Windows and WSL, including piped stdin and progress in WSL. Both Linux runners tested the interactive tree with piped stdin. The Linux x64 binary found nested projects among 105,000 ordinary files by default and returned exit code 2 under a strict 100,000-entry budget. Fresh runners also exercised schedule management.
+
+The one-shot scripts and README demo on main target v0.2.7. Set `RADAR_CVE_VERSION=v0.2.7` for the scripts in the tagged source archive, which still default to v0.2.6. No release blockers remain. Next, monitor feedback on keyboard navigation and progress in large workspaces.
 
 ## Public release v0.2.6
 
-[v0.2.6](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.6) is public and marked latest. The annotated tag points to `4f350ca`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51952854241) and [draft verification](https://github.com/dongsinhho/radar-cve/actions/runs/51953436948) passed for Windows x64 MSVC and Linux x64 and ARM64 musl. Verified all seven payloads against SHA256SUMS, GitHub attestations and the signing workflow revision. Fresh runners exercised traversal, summary and detail output, and schedule management. The Windows build tested rollback after an injected task update failure.
+[v0.2.6](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.6) was published. The annotated tag points to `4f350ca`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51952854241) and [draft verification](https://github.com/dongsinhho/radar-cve/actions/runs/51953436948) passed for Windows x64 MSVC and Linux x64 and ARM64 musl. Verified all seven payloads against SHA256SUMS, GitHub attestations and the signing workflow revision. Fresh runners exercised traversal, summary and detail output, and schedule management. The Windows build tested rollback after an injected task update failure.
 
 Both downloaded x64 binaries completed a live OSV scan with the public lodash fixture. In a synthetic tree with 105,000 ordinary files the Linux x64 artifact found both eligible projects by default and returned incomplete status and exit code 2 with an explicit 100,000-entry limit.
 
-The helpers on main now default to v0.2.6. Set `RADAR_CVE_VERSION=v0.2.6` when using the older defaults in the tagged source archive. The README demo reflects the new terminal summary. Next, monitor feedback on large workspaces and the interactive browser.
+The helpers were updated to v0.2.6 after publication. Set `RADAR_CVE_VERSION=v0.2.6` when using the older defaults in the tagged source archive. The README demo showed the terminal summary.
 
 ## v0.2.6 terminal views (2026-12-26)
 
