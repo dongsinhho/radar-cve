@@ -7,7 +7,8 @@ on:
         required: true
         type: string
 permissions:
-  contents: write
+  contents: read
+  attestations: read
 jobs:
   verify:
     strategy:
@@ -33,6 +34,17 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           mkdir assets
           gh release download "$RELEASE_TAG" --dir assets
+      - name: Verify release provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          for artifact in radar-cve-*; do
+            gh attestation verify "$artifact" -R "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/release.yml" --deny-self-hosted-runners
+          done
       - name: Check checksum and preview fixture
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -47,9 +59,16 @@ jobs:
           chmod +x "$file"
           mkdir fixture
           printf '%s' '{"lockfileVersion":3,"packages":{"":{},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}' > fixture/package-lock.json
-          "./$file" --version
+          test "$("./$file" --version)" = "radar-cve ${RELEASE_TAG#v}"
           "./$file" scan fixture --preview --json > preview.json
           python -c 'import json; d=json.load(open("preview.json")); assert d["preview"] and len(d["inventory"]) == 1; assert d["inventory"][0]["package"]["name"] == "lodash"'
+          if "./$file" scan fixture --preview --json --max-entries 1 > incomplete.json; then
+            echo 'Expected an incomplete scan' >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+          python -c 'import json; d=json.load(open("incomplete.json")); assert d["status"] == "incomplete"; assert any("traversal entry limit reached (budget: 1" in e for e in d["errors"])'
       - name: Exercise Windows scheduler lifecycle
         if: runner.os == 'Windows'
         env:
