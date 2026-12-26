@@ -48,4 +48,13 @@ jobs:
           New-Item -ItemType Directory $fixture | Out-Null
           '{"lockfileVersion":3,"packages":{"node_modules/demo":{"version":"1.2.3","resolved":"https://registry.npmjs.org/demo/-/demo-1.2.3.tgz"}}}' | Set-Content -Encoding ascii (Join-Path $fixture 'package-lock.json')
           & ./scripts/scan-once.ps1 $fixture --preview
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          & ./scripts/scan-once.ps1 $fixture --preview
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $old = Join-Path $env:RUNNER_TEMP 'old-gh'
+          New-Item -ItemType Directory $old | Out-Null
+          Copy-Item "$env:SystemRoot\System32\where.exe" (Join-Path $old 'gh.exe')
+          $env:PATH = "$old;$env:PATH"
+          & ./scripts/scan-once.ps1 $fixture --preview
           exit $LASTEXITCODE

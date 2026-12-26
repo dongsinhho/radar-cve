@@ -2,11 +2,15 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Native Windows quick start
+
+The [CMD quick start](README.md#windows-command-prompt) invokes Windows PowerShell and the public v0.2.8 helper, which downloads a pinned GitHub CLI temporarily if missing or too old. WSL and GitHub login are optional. Verified a local preview and keyboard navigation in both preview and online modes from CMD with a synthetic fixture and no GitHub credentials. One concurrent verification failed, then passed when run separately. The cause is unconfirmed. Verified missing and incompatible GitHub CLI cases against the public release. Next, monitor verification failures during simultaneous runs.
+
 ## Public release v0.2.8
 
 [v0.2.8](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.8) is public and marked latest. The annotated tag points to `fd5a19e`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51975524176) and [fresh-runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/51976177347) passed on Windows x64 MSVC and Linux x64 and ARM64 musl, including schedule management. All seven payloads passed SHA-256 and GitHub provenance checks. All 56 project files in the source bundle matched the tag. See the [license review](docs/license-review.md#public-v028-follow-up).
 
-The [CMD command](README.md#command-prompt-with-wsl) runs the entire pipeline inside WSL so keystrokes reach the browser. When CMD pipes Windows curl directly into the WSL launcher, the updated helper shows a summary and a retry command. The native Windows browser separately disables QuickEdit and VT input while reading keys and restores the original console input mode on exit.
+The [optional WSL command](README.md#command-prompt-with-wsl) runs the entire pipeline inside WSL so keystrokes reach the browser. When CMD pipes Windows curl directly into the WSL launcher, the updated helper shows a summary and a retry command. The native Windows browser separately disables QuickEdit and VT input while reading keys and restores the original console input mode on exit.
 
 Formatting, Clippy on both targets, 54 standard Linux tests, 50 standard Windows GNU tests and the public OSV test passed. The downloaded MSVC binary passed navigation, search, Ctrl+C and mode restoration in both input modes under cmd.exe. Both x64 binaries returned four findings for a public lodash fixture. The Linux x64 binary passed the 105,000-file traversal test and both CMD pipeline cases with the updated helper logic.
 

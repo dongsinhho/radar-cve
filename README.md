@@ -8,13 +8,21 @@ Scan once or schedule desktop alerts on Windows and Linux. Discovery runs locall
 
 *Illustrative reconstruction from a scan of a public lodash fixture. Advisory data can change.*
 
-Try a local preview of the current directory (the helper verifies its downloaded binary first):
+Try a local preview of the current directory. Each helper downloads and verifies the binary for its platform. Review the [Windows](scripts/scan-once.ps1) or [Linux](scripts/scan-once.sh) script before running it.
+
+**Windows Command Prompt (CMD)** uses Windows PowerShell. No WSL or GitHub login is required.
+
+```cmd
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.ps1))) . --preview"
+```
+
+**Linux or a WSL shell**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . --preview
 ```
 
-Run this pipeline in a Linux or WSL shell. From Windows, see [Command Prompt with WSL](#command-prompt-with-wsl) or the [native Windows instructions](#run-a-downloaded-binary). Add `--details` to see all eligible inputs. Add `-i` to browse the preview, or replace `--preview` with `-i` to browse vulnerability findings. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address. Review the script before running downloaded code.
+Replace `--preview` with `-i` to [browse vulnerability findings](#reading-the-terminal-report), or use `--preview -i` to explore the local inventory. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address.
 
 **Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.8` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
 
@@ -22,7 +30,7 @@ Run this pipeline in a Linux or WSL shell. From Windows, see [Command Prompt wit
 
 Download the asset for your platform and `SHA256SUMS` from [GitHub Releases](https://github.com/dongsinhho/radar-cve/releases), verify its checksum and provenance using the [release guide](docs/releases.md), then run it directly. No Rust installation is needed.
 
-Windows PowerShell (replace the filename with the downloaded asset):
+Windows Command Prompt or PowerShell (replace the filename with the downloaded asset):
 
 ```powershell
 .\radar-cve-v0.2.8-x86_64-pc-windows-msvc.exe scan --preview
@@ -39,9 +47,21 @@ chmod +x ./radar-cve-v0.2.8-x86_64-unknown-linux-musl
 
 Omit the project path to inspect supported global locations, or use `scan --all` to include eligible local disks. A real scan sends package names and versions to OSV; preview stays local.
 
-For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows requires a current [GitHub CLI](https://cli.github.com/) with attestation support. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.8`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
+For a one-time run, download [scan-once.sh](scripts/scan-once.sh) on Linux or [scan-once.ps1](scripts/scan-once.ps1) on Windows and run `bash scan-once.sh ./my-project` or `./scan-once.ps1 C:\projects\my-project`. Linux needs `curl`, Python 3, `tar`, `timeout` and `sha256sum`; if GitHub CLI is missing or too old, the script downloads a temporary pinned copy and checks its SHA-256. Windows downloads a pinned, checksum-verified GitHub CLI temporarily when one with attestation support is unavailable. The scripts download a public release, verify checksum and provenance, run the scan, and remove temporary files. No GitHub login is required; anonymous GitHub API rate limits apply. They default to `v0.2.8`; set `RADAR_CVE_VERSION` to select another public release. Draft releases are not supported. Review scripts before running downloaded code. See [one-shot troubleshooting](docs/releases.md#troubleshooting-one-shot-verification) for timeouts, cached scripts and rate limits.
 
-For example, after installing the prerequisites, run one command on Linux:
+### Windows Command Prompt
+
+Run an interactive scan from CMD with the native Windows x64 executable. The helper invokes GitHub CLI for verification and removes the temporary executable when you exit.
+
+```cmd
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.ps1))) . -i"
+```
+
+If you already have the verified executable, run `radar-cve-v0.2.8-x86_64-pc-windows-msvc.exe scan . -i` directly from its directory.
+
+### Linux and PowerShell
+
+For a one-time scan on Linux, run the following command.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- .
@@ -55,7 +75,7 @@ Or in Windows PowerShell:
 
 ### Command Prompt with WSL
 
-For an interactive scan from Windows CMD, run the **entire pipeline inside WSL**. Keep the double quotes around both commands so WSL can receive keystrokes.
+Use this optional command to run the Linux binary from CMD. For the Windows binary, use [Windows Command Prompt](#windows-command-prompt) above. Keep the double quotes around both commands so WSL can receive keystrokes.
 
 ```cmd
 wsl.exe -e bash -c "curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/scan-once.sh | bash -s -- . -i"
