@@ -52,13 +52,29 @@ Review = no confirmed upgrade candidate.
 | View | How to use it |
 | --- | --- |
 | Summary | Up to five rows, two example errors and two most frequent skip reasons. Narrow terminals use a stacked layout. A shortened name ends in `...`. |
-| `-i` or `--interactive` | Type a command and press Enter. Search using `/text` across package identities, paths, severities, advisory IDs and aliases. Type `/` to reset. Search filters the displayed rows only. Counts and exit codes always refer to the original scan. |
-| Row details | Enter a row number in the browser. Use Enter for the next page, `p` for the previous page, `b` for the list or `q` to quit. In the list, `n` and `p` change pages, `s` opens skipped entries and `e` opens errors. |
+| `-i` or `--interactive` in v0.2.6 | Type a command and press Enter. Search using `/text` across package identities, paths, severities, advisory IDs and aliases. Type `/` to reset. Search filters the displayed rows only. Counts and exit codes always refer to the original scan. |
+| Row details in v0.2.6 | Enter a row number in the browser. Use Enter for the next page, `p` for the previous page, `b` for the list or `q` to quit. In the list, `n` and `p` change pages, `s` opens skipped entries and `e` opens errors. |
 | `--details` | Print all affected versions with advisory links, aliases, evidence, fixed boundaries and origins. With `--preview`, print every eligible input and origin. Both include all errors and skipped entries. |
 | `--show-skipped` | Expand skipped entries while keeping the summary table. |
 | `--json` | Return the complete schema v1 report. Human display limits never truncate JSON. |
 
 Default output never waits for input. Interactive mode needs a terminal and falls back to a summary when output is redirected. On Linux it can read commands from the controlling terminal when a shell pipeline supplies standard input. The browser makes no additional network requests. Use `NO_COLOR=1` to disable colors. Redirected report streams are plain text. Interactive mode conflicts with `--details`, `--json` and `--show-skipped`. The full text and JSON modes are mutually exclusive.
+
+### Interactive tree and progress in source builds after v0.2.6
+
+Run `radar-cve scan . -i` to group affected packages by source file. Add `--preview` to browse all eligible inputs locally. Shared package versions appear under each relevant source. The summary and search results count each package version once.
+
+| Action | Keys |
+| --- | --- |
+| Select a file, package, skipped entries or errors | Up and Down, Home and End, Page Up and Page Down |
+| Expand or collapse a file and open package details | Enter |
+| Expand a file or move to its first child | Right |
+| Return to a parent or collapse a branch | Left |
+| Find a package, version, ecosystem, path, severity, advisory or CVE | Start typing in the tree. Backspace edits the filter. Package and advisory matches appear before path matches. |
+| Close details, clear search or step back | Esc |
+| Exit and return to the summary | Ctrl+C in the browser, or Esc at a collapsed top-level row |
+
+Longer operations show an indicator on stderr after 300 ms. Discovery shows elapsed time and the number of directories read by the walker. The final tree size is unknown until traversal ends. Network checks show the current operation with an animated indicator for individual requests. Percentages count processed package versions, advisory matches within a batch or upgrade checks within their own stage. They do not estimate total time or establish complete coverage. Progress is disabled for JSON and redirected streams. The original scan determines the exit code.
 
 ## Schema version 1
 

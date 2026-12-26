@@ -396,16 +396,45 @@ fn analyze(
     keys: &[Key],
     minimum: Severity,
     provider: &osv::Provider,
+    progress: &terminal::Progress,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut cache = BTreeMap::new();
-    for chunk in keys.chunks(200) {
+    let mut processed = 0;
+    const BATCH: usize = 200;
+    for chunk in keys.chunks(BATCH) {
+        if keys.len() <= BATCH {
+            progress.waiting("OSV 1/3  Checking packages");
+        } else {
+            progress.update("OSV packages", processed, keys.len());
+        }
         let mut rows = BTreeMap::new();
         if let Err(e) = provider.query(chunk, &mut rows) {
             inv.errors.push(format!("OSV batch failed: {e}"));
         }
+        processed += chunk.len();
+        let matches = rows.values().map(|ids| ids.len()).sum();
+        let mut reviewed = 0;
         for (key, ids) in rows {
             for id in ids {
+                if matches == 1 {
+                    progress.waiting(if keys.len() <= BATCH {
+                        "OSV 2/3  Reading advisory"
+                    } else {
+                        "Reading advisory"
+                    });
+                } else {
+                    progress.update(
+                        if keys.len() <= BATCH {
+                            "OSV 2/3  Advisories"
+                        } else {
+                            "Batch advisories"
+                        },
+                        reviewed,
+                        matches,
+                    );
+                }
+                reviewed += 1;
                 let detail = cache
                     .entry(id.clone())
                     .or_insert_with(|| provider.details(&id));
@@ -426,6 +455,7 @@ fn analyze(
             }
         }
     }
+    progress.update("OSV packages", processed, keys.len());
     findings = deduplicate_findings(findings);
     let mut candidates = BTreeMap::<Key, Vec<String>>::new();
     for f in &findings {
@@ -437,7 +467,13 @@ fn analyze(
     if !inv.errors.is_empty() {
         candidates.clear();
     }
-    for (key, versions) in candidates {
+    let total = candidates.len();
+    for (index, (key, versions)) in candidates.into_iter().enumerate() {
+        if total == 1 {
+            progress.waiting("OSV 3/3  Checking upgrade");
+        } else {
+            progress.update("OSV 3/3  Upgrades", index, total);
+        }
         for version in upgrade_candidates(&key, &versions) {
             let candidate = Key {
                 version: version.clone(),
@@ -459,6 +495,7 @@ fn analyze(
             }
         }
     }
+    progress.update("Upgrades", total, total);
     findings
 }
 struct ScopeOptions {
@@ -503,6 +540,7 @@ fn run(
             return 3;
         }
     };
+    let discovery_progress = terminal::Progress::start(json, inv.directories_read.clone());
     let ecosystems: Vec<_> = only.iter().map(|e| e.name()).collect();
     if options.paths.is_empty() {
         global::collect(&mut inv, &dirs, &ecosystems, options.traversal);
@@ -535,13 +573,15 @@ fn run(
     }
     let excluded = filter_inventory(&mut inv, &only, &filter, include_unknown_source);
     let keys: Vec<_> = inv.packages.keys().cloned().collect();
+    drop(discovery_progress);
     let mut findings = Vec::new();
     if !preview && !keys.is_empty() {
         eprintln!("OSV receives package names, ecosystems, versions and your IP.");
+        let progress = terminal::Progress::start(json, inv.directories_read.clone());
         match osv::Provider::new() {
             Err(e) => inv.errors.push(e),
             Ok(provider) => {
-                findings = analyze(&mut inv, &keys, minimum, &provider);
+                findings = analyze(&mut inv, &keys, minimum, &provider, &progress);
             }
         }
     }

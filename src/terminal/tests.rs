@@ -1,7 +1,7 @@
 use super::*;
 use crate::Item;
 
-fn fixture() -> Report {
+pub(super) fn fixture() -> Report {
     let mut report = Report {
         schema_version: 1,
         timestamp_unix: 0,
@@ -106,25 +106,4 @@ fn narrow_and_wide_tables_escape_controls_and_fit() {
         assert!(text.contains("1.0.0") && text.contains("3.0.0"));
     }
     assert_eq!(safe("D:\\dự án\\app\n\x1b"), "D:\\dự án\\app\\n\\u{1b}");
-}
-
-#[test]
-fn browse_filters_by_alias_and_path_and_pages_diagnostics() {
-    let mut report = fixture();
-    report.skipped = (0..15).map(|i| format!("skip-{i}")).collect();
-    report.errors.push("fixture-error".into());
-    let mut input = &b"/none\n/cve-2000-0002\n1\nb\n/app/pypi\n1\nb\n/\ns\nn\nb\ne\nb\nq\n"[..];
-    let mut out = vec![];
-    browse::run(&mut input, &mut out, &report, &rows(&report), 80, 14).unwrap();
-    let text = String::from_utf8(out).unwrap();
-    for expected in [
-        "No matching rows",
-        "DEMO-2",
-        "app/PyPI/lockfile",
-        "skip-14",
-        "fixture-error",
-    ] {
-        assert!(text.contains(expected), "{text}");
-    }
-    assert!(input.is_empty());
 }

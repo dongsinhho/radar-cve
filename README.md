@@ -128,7 +128,9 @@ radar-cve scan ./my-project -i                  # browse one scan
 radar-cve scan ./my-project --preview --details # inspect every eligible input locally
 ```
 
-In `-i`, type `/lodash`, a CVE such as `/CVE-2021-23337`, or part of a path and press Enter. Enter a row number to see all advisories and source paths for that version. Use `n` and `p` for pages, `b` to go back from details, `/` to reset the search, `s` for skipped entries, `e` for errors and `q` to quit. Browsing uses the results already in memory.
+**Source builds after v0.2.6** show progress during longer scans. In `-i`, move with the arrow keys and press Enter to expand a source file or inspect a package. Type `lodash` or a CVE directly to search all sources, including collapsed branches. Esc goes back or clears the search. Ctrl+C exits the browser. Browsing uses the results already in memory.
+
+**Published v0.2.6** uses the earlier controls. Type `/lodash` and press Enter to search, then enter a row number to open details. Use `b` to go back and `q` to quit.
 
 Use `--details` for complete text or `--json` for automation. See the [terminal guide](docs/cli-and-json.md#terminal-views) for an example.
 

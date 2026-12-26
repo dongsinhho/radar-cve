@@ -1,6 +1,6 @@
 [package]
 name = "radar-cve"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 license = "MIT"
 description = "Dependency vulnerability scanner for developer machines"
@@ -11,6 +11,7 @@ categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
 anstream = "1"
+crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 terminal_size = "0.4"
 unicode-width = "0.2"
 clap = { version = "4", features = ["derive"] }

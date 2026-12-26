@@ -184,6 +184,8 @@ impl Traversal {
                     continue;
                 }
             };
+            out.directories_read
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             for entry in entries {
                 let (entry, kind) = match entry.and_then(|e| e.file_type().map(|t| (e, t))) {
                     Ok(pair) => pair,

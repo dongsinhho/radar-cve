@@ -7,6 +7,8 @@ use std::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 mod browse;
+mod progress;
+pub(crate) use progress::Progress;
 #[cfg(test)]
 mod tests;
 
@@ -15,7 +17,7 @@ pub struct Options {
     /// Print all package rows, advisory links, locations and diagnostics.
     #[arg(long, conflicts_with = "json")]
     details: bool,
-    /// Browse, search and inspect this scan without querying OSV again.
+    /// Expand sources with Enter and type to search packages, paths or CVEs.
     #[arg(short, long, conflicts_with_all = ["details", "json", "show_skipped"])]
     interactive: bool,
     /// Show individual skipped entries after the summary.
@@ -431,6 +433,8 @@ fn diagnostics(
                     "Cargo non-registry source"
                 } else if reason.starts_with("linked npm package ") {
                     "linked npm package"
+                } else if reason.starts_with("Go local replacement for ") {
+                    "Go local replacement"
                 } else {
                     reason
                 };
@@ -439,11 +443,7 @@ fn diagnostics(
             }
             let mut groups: Vec<_> = groups.into_iter().collect();
             groups.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
-            let hint = if options.interactive {
-                "[s] for all"
-            } else {
-                "--show-skipped for all"
-            };
+            let hint = "--show-skipped for all";
             writeln!(err, "\x1b[33mSkipped entries by reason:\x1b[0m  {hint}")?;
             for (group, (count, first)) in groups.iter().take(2) {
                 let label = if *count == 1 { first } else { group };
@@ -461,6 +461,11 @@ fn diagnostics(
     Ok(())
 }
 
+fn plain_terminal() -> bool {
+    // Windows console capabilities do not depend on the Unix TERM variable.
+    cfg!(unix) && std::env::var("TERM").is_ok_and(|term| term == "dumb")
+}
+
 fn dimensions() -> (usize, usize) {
     terminal_size::terminal_size().map_or((80, 24), |(w, h)| {
         ((w.0 as usize).clamp(32, 120), (h.0 as usize).clamp(10, 100))
@@ -469,6 +474,16 @@ fn dimensions() -> (usize, usize) {
 
 pub fn print(report: &Report, minimum: Severity, mut options: Options) -> io::Result<()> {
     let rows = rows(report);
+    if options.interactive {
+        if browse::available() {
+            if !rows.is_empty() || !report.errors.is_empty() || !report.skipped.is_empty() {
+                browse::run(report, &rows, minimum)?;
+            }
+        } else {
+            eprintln!("Interactive mode needs a terminal. Showing the summary.");
+            options.interactive = false;
+        }
+    }
     let (width, height) = dimensions();
     use io::IsTerminal;
     let mut out = if io::stdout().is_terminal() {
@@ -483,14 +498,6 @@ pub fn print(report: &Report, minimum: Severity, mut options: Options) -> io::Re
         anstream::AutoStream::never(io::stderr())
     }
     .lock();
-    let mut input = options.interactive.then(browse::input).flatten();
-    if options.interactive && input.is_none() {
-        options.interactive = false;
-        writeln!(
-            err,
-            "Interactive mode needs a terminal. Showing the summary."
-        )?;
-    }
     header(&mut out, report, minimum, rows.len())?;
     if !options.details && !report.findings.is_empty() {
         if rows.iter().any(|row| row.candidate().is_some()) {
@@ -512,7 +519,7 @@ pub fn print(report: &Report, minimum: Severity, mut options: Options) -> io::Re
         for row in &rows {
             writeln!(out, "\n{}", detail(row).join("\n"))?;
         }
-    } else if input.is_none() && !rows.is_empty() {
+    } else if !rows.is_empty() {
         let limit = height
             .saturating_sub(15)
             .clamp(2, 5)
@@ -550,17 +557,14 @@ pub fn print(report: &Report, minimum: Severity, mut options: Options) -> io::Re
                 }
             }
         }
-        writeln!(
-            out,
-            "\n\x1b[36m-i\x1b[0m browse & search   \x1b[36m--details\x1b[0m full report"
-        )?;
+        if !options.interactive {
+            writeln!(
+                out,
+                "\n\x1b[36m-i\x1b[0m browse & search   \x1b[36m--details\x1b[0m full report"
+            )?;
+        }
     }
     out.flush()?;
     diagnostics(&mut err, report, &options, width)?;
-    if let Some(input) = &mut input
-        && !(rows.is_empty() && report.errors.is_empty() && report.skipped.is_empty())
-    {
-        browse::run(input, &mut out, report, &rows, width, height)?;
-    }
     Ok(())
 }

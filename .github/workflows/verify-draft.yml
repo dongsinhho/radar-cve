@@ -103,6 +103,43 @@ jobs:
             grep -F 'package-lock.json' details.txt
             grep -F 'poetry.lock' details.txt
           fi
+      - name: Exercise interactive tree with piped stdin
+        if: runner.os == 'Linux'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          file="radar-cve-${RELEASE_TAG}-${TARGET}"
+          if "./$file" scan --help | grep -F 'Expand sources' > /dev/null; then
+            timeout 30 python3 - "$file" <<'PY'
+          import fcntl, os, pty, struct, sys, termios
+          pid, fd = pty.fork()
+          if not pid:
+              fcntl.ioctl(1, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 90, 0, 0))
+              os.environ["TERM"] = "xterm-256color"
+              os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
+              os.execv("./" + sys.argv[1], [sys.argv[1], "scan", "workspace", "--preview", "-i"])
+          def wait_for(token):
+              data = b""
+              while token not in data:
+                  chunk = os.read(fd, 65536)
+                  assert chunk, token
+                  data += chunk
+          wait_for(b"[+]")
+          os.write(fd, b"\r")
+          wait_for(b"[-]")
+          os.write(fd, b"lodash")
+          wait_for(b"Search: lodash")
+          os.write(fd, b"\r")
+          wait_for(b"Package details")
+          os.write(fd, b"\x03")
+          wait_for(b"2 eligible packages")
+          assert os.waitpid(pid, 0)[1] == 0
+          PY
+          fi
       - name: Exercise Windows scheduler lifecycle
         if: runner.os == 'Windows'
         env:

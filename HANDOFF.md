@@ -2,6 +2,14 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Unreleased interactive tree and progress
+
+Source builds use crossterm for a keyboard-controlled source tree. Enter expands files or opens a version, typing searches across collapsed branches, and Esc restores the prior selection. The browser restores the terminal on exit. Progress uses a delayed stderr worker, directory counts and elapsed time during discovery, and per-stage network counters. Skipped Go replacements now share one reason in the summary. See the [terminal guide](docs/cli-and-json.md#interactive-tree-and-progress-in-source-builds-after-v026).
+
+Checked formatting, Linux and Windows GNU Clippy, 54 standard Linux tests, the public OSV test and 50 standard Windows tests. Exercised keyboard search, expansion, detail navigation and exit in WSL and Windows PowerShell terminals. Linux pseudo-terminal checks covered piped stdin, narrow windows and an online fixture with four advisory matches. No local scan data is included in the repository.
+
+The public v0.2.6 helpers still use the earlier line-based browser. Before the next release, review the new locked dependencies and notices, verify native MSVC and ARM64 builds and refresh the demo.
+
 ## Public release v0.2.6
 
 [v0.2.6](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.6) is public and marked latest. The annotated tag points to `4f350ca`. The [candidate build](https://github.com/dongsinhho/radar-cve/actions/runs/51952854241) and [draft verification](https://github.com/dongsinhho/radar-cve/actions/runs/51953436948) passed for Windows x64 MSVC and Linux x64 and ARM64 musl. Verified all seven payloads against SHA256SUMS, GitHub attestations and the signing workflow revision. Fresh runners exercised traversal, summary and detail output, and schedule management. The Windows build tested rollback after an injected task update failure.

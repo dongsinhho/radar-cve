@@ -10,6 +10,8 @@ pub struct Key {
 
 #[derive(Default, Serialize)]
 pub struct Inventory {
+    #[serde(skip)]
+    pub directories_read: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     pub cache_dirs_pruned: usize,
     pub packages: BTreeMap<Key, Vec<String>>,
     pub skipped: Vec<String>,

@@ -249,7 +249,13 @@ mod tests {
         crate::filter_inventory(&mut inventory, &[], &filter, false);
         let keys: Vec<_> = inventory.packages.keys().cloned().collect();
         // Sorted order puts no-findings first.
-        let responses = crate::analyze(&mut inventory, &keys, crate::Severity::All, &provider);
+        let responses = crate::analyze(
+            &mut inventory,
+            &keys,
+            crate::Severity::All,
+            &provider,
+            &Default::default(),
+        );
         let requests = server.join().unwrap();
         assert!(
             requests
@@ -266,7 +272,13 @@ mod tests {
         let mut unknown = crate::model::Inventory::default();
         unknown.add("npm", "public", "1.0.0", "/private-path/project");
         let keys: Vec<_> = unknown.packages.keys().cloned().collect();
-        let results = crate::analyze(&mut unknown, &keys, crate::Severity::All, &provider);
+        let results = crate::analyze(
+            &mut unknown,
+            &keys,
+            crate::Severity::All,
+            &provider,
+            &Default::default(),
+        );
         assert_eq!(results.len(), 1);
         assert!(results[0].suggested_version.is_none());
         server.join().unwrap();
@@ -281,7 +293,13 @@ mod tests {
         let mut inv = crate::model::Inventory::default();
         inv.add("npm", "public", "1.0.0", "/private-path/project");
         let keys: Vec<_> = inv.packages.keys().cloned().collect();
-        let results = crate::analyze(&mut inv, &keys, crate::Severity::All, &provider);
+        let results = crate::analyze(
+            &mut inv,
+            &keys,
+            crate::Severity::All,
+            &provider,
+            &Default::default(),
+        );
         assert!(!inv.errors.is_empty());
         assert_eq!(results.len(), 1);
         assert!(results[0].suggested_version.is_none());

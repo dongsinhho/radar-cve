@@ -131,7 +131,7 @@ Use [OSV batch queries](https://google.github.io/osv.dev/post-v1-querybatch/) fo
 
 ### Reports
 
-Terminal output should answer which package, version, project, advisory, severity and potential fix matter. Show a bounded summary grouped by ecosystem, name and version with highest severity first. Keep coverage gaps and remediation limitations visible. Provide full text with `--details` and opt-in search and paging with `--interactive` using the same in-memory report. Escape untrusted terminal sequences. Keep progress on stderr and complete versioned JSON on stdout. Path redaction for shareable reports remains a future goal. Notifications should omit private paths and show a short summary plus a way to inspect results.
+Terminal output should answer which package, version, project, advisory, severity and potential fix matter. Show a bounded summary grouped by ecosystem, name and version with highest severity first. Keep coverage gaps and remediation limitations visible. Provide full text with `--details` and an expandable source tree with live search in `--interactive` using the same in-memory report. Count a shared version once in search and show all its sources in details. Escape untrusted terminal sequences. Show elapsed time during discovery and percentages only for measurable work within each network stage. Keep progress on terminal stderr and complete versioned JSON on stdout. Path redaction for shareable reports remains a future goal. Notifications should omit private paths and show a short summary plus a way to inspect results.
 
 ### Installation and lifecycle
 
