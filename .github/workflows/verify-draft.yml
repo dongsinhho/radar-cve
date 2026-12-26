@@ -7,7 +7,7 @@ on:
         required: true
         type: string
 permissions:
-  contents: read
+  contents: write
   attestations: read
 jobs:
   verify:
@@ -59,7 +59,7 @@ jobs:
           chmod +x "$file"
           mkdir fixture
           printf '%s' '{"lockfileVersion":3,"packages":{"":{},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}' > fixture/package-lock.json
-          test "$("./$file" --version)" = "radar-cve ${RELEASE_TAG#v}"
+          test "$("./$file" --version | tr -d '\r')" = "radar-cve ${RELEASE_TAG#v}"
           "./$file" scan fixture --preview --json > preview.json
           python -c 'import json; d=json.load(open("preview.json")); assert d["preview"] and len(d["inventory"]) == 1; assert d["inventory"][0]["package"]["name"] == "lodash"'
           if "./$file" scan fixture --preview --json --max-entries 1 > incomplete.json; then
@@ -69,6 +69,18 @@ jobs:
             test "$?" -eq 2
           fi
           python -c 'import json; d=json.load(open("incomplete.json")); assert d["status"] == "incomplete"; assert any("traversal entry limit reached (budget: 1" in e for e in d["errors"])'
+          mkdir poetry-fixture
+          cat > poetry-fixture/poetry.lock <<'EOF'
+          [[package]]
+          name = "public_demo"
+          version = "1.2.3"
+          source = { type = "legacy", url = "https://pypi.org/simple/" }
+
+          [metadata]
+          lock-version = "2.1"
+          EOF
+          "./$file" scan poetry-fixture --preview --json > poetry.json
+          python -c 'import json; d=json.load(open("poetry.json")); assert d["status"] == "preview"; p, = d["inventory"]; assert p["package"] == {"ecosystem":"PyPI","name":"public-demo","version":"1.2.3"} and p["evidence"] == ["locked"]'
       - name: Exercise Windows scheduler lifecycle
         if: runner.os == 'Windows'
         env:
