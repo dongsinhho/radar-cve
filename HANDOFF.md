@@ -2,6 +2,10 @@
 
 **Current phase:** 0.x maintenance. M0 through M4 are complete for the accepted 0.x release-readiness scope. [v0.2.4](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.4) is the first public release; 1.0 compatibility and code signing are deferred.
 
+## Public release v0.2.10
+
+[v0.2.10](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.10) is public and latest. Tag points to `d0e3120`. The candidate build and [fresh runner verification](https://github.com/dongsinhho/radar-cve/actions/runs/52084651433) passed on Windows x64 and Linux x64 and ARM64. All seven payloads passed checksums and provenance. Windows and Linux x64 artifacts passed live OSV tests with a synthetic fixture. The Windows artifact passed CMD keyboard tests. Helpers on main default to v0.2.10. Tagged helpers default to v0.2.9. Next, monitor one-shot verification.
+
 ## Public release v0.2.9
 
 Documentation was reviewed for clarity, including the Windows and Linux one-time commands. The helper scripts retain their existing behavior. Next, review the documentation changes and publish them when ready.
