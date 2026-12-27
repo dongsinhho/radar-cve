@@ -33,7 +33,7 @@ The current development release uses report schema version 1. The policy below a
 
 The default view groups findings by ecosystem, package name and version. The summary covers all results, including rows outside the first page. Severity counts refer to findings. Each row shows the highest severity for that version and the number of matching advisories. Unknown severity remains visible in the counts even with a severity filter.
 
-Illustrative output from a synthetic project follows.
+This example uses a synthetic project.
 
 ```text
 radar-cve / projects   FINDINGS

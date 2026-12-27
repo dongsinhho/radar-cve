@@ -1,6 +1,6 @@
 # Release preparation
 
-The following describes the candidate pipeline for maintainers and the verification procedure for downloaded releases.
+Maintainers can use this guide to prepare a candidate and verify downloaded releases.
 
 ## Prepare a draft
 

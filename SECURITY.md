@@ -1,6 +1,6 @@
 # Security policy
 
-The project is in planning. No binaries or supported releases exist yet.
+radar-cve is in early development. Published binaries are available on GitHub Releases.
 
 If you find a vulnerability in radar-cve itself, [submit a private report on GitHub](https://github.com/dongsinhho/radar-cve/security/advisories/new). Avoid public issues and discussions for sensitive details.
 

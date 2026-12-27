@@ -2,7 +2,7 @@
 
 Anyone can contribute. Documentation, translations, accessibility feedback, platform testing, corrections and scanner proposals are welcome. No CLA, invitation or prior issue is required for a small pull request.
 
-## Good first contributions during planning
+## Ideas for a first contribution
 
 - Describe a tricky package layout using made-up names and paths. Include the exact version you expect the scanner to report.
 - Review the examples in [PLAN.md](PLAN.md) for missing Windows or Linux behavior.

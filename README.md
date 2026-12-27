@@ -1,6 +1,6 @@
 # radar-cve
 
-A Rust command-line tool that checks developer dependencies for known vulnerabilities, shows where they were found, and suggests a version to consider when the advisory data supports one.
+radar-cve checks developer dependencies for known vulnerabilities. It shows where it found each dependency and, when advisory data permits, suggests a version to consider.
 
 Scan once or schedule desktop alerts on Windows and Linux. Discovery runs locally; online checks query OSV and require Internet access.
 
@@ -8,7 +8,7 @@ Scan once or schedule desktop alerts on Windows and Linux. Discovery runs locall
 
 *Illustrative reconstruction from a scan of a public lodash fixture. Advisory data can change.*
 
-Try a local preview of the current directory. Each helper downloads and verifies the binary for its platform. Review the [Windows](scripts/scan-once.ps1) or [Linux](scripts/scan-once.sh) script before running it.
+Run a local preview from the directory you want to check. Each command downloads and verifies the binary for its platform. You can review the [Windows](scripts/scan-once.ps1) and [Linux](scripts/scan-once.sh) scripts before running them.
 
 **Windows Command Prompt (CMD)** uses Windows PowerShell. No WSL or GitHub login is required.
 
@@ -24,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/dongsinhho/radar-cve/main/scripts/s
 
 Replace `--preview` with `-i` to [browse vulnerability findings](#reading-the-terminal-report), or use `--preview -i` to explore the local inventory. Online checks send package names, ecosystems and versions to OSV, which also sees your IP address.
 
-**Status: early development.** One-shot scanning and scheduled monitoring are implemented for Windows and Linux. Version `v0.2.9` is the latest public release. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; the [engineering attribution review](docs/license-review.md) records the public release evidence. A 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state and [PLAN.md](PLAN.md) for the roadmap.
+radar-cve is in early development. Version `v0.2.9` supports one-time scans and scheduled monitoring on Windows and Linux. Fresh runner checks and desktop tests have been performed. The accepted 0.x release-readiness scope is complete; a 1.0 compatibility commitment remains open. See [HANDOFF.md](HANDOFF.md) for the verified state, [PLAN.md](PLAN.md) for the roadmap and the [engineering attribution review](docs/license-review.md) for release evidence.
 
 ## Run a downloaded binary
 

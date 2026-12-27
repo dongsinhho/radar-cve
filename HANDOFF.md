@@ -4,6 +4,8 @@
 
 ## Public release v0.2.9
 
+Documentation was reviewed for clarity, including the Windows and Linux one-time commands. The helper scripts retain their existing behavior. Next, review the documentation changes and publish them when ready.
+
 [v0.2.9](https://github.com/dongsinhho/radar-cve/releases/tag/v0.2.9) is public and latest. Tag points to `f50b63f`. The candidate build and fresh runner verification passed on Windows x64 and Linux x64 and ARM64. All seven payloads passed checksum and provenance verification. Windows and Linux x64 binaries passed live OSV tests with a synthetic fixture. The Windows artifact passed CMD keyboard tests. Helpers on main default to v0.2.9. Tagged helpers default to v0.2.8. Next, monitor one-shot verification and Windows downloads.
 
 ## Native Windows quick start
